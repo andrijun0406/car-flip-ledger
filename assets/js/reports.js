@@ -1,4 +1,5 @@
 import { api, escapeHTML, formatDate, formatIDR, notify, transactionLabel } from './api.js';
+import { bindTransactionActions, bindVehicleActions } from './row-actions.js';
 
 let reportData = null;
 let profitChart = null;
@@ -153,5 +154,7 @@ document.querySelector('#exportTransactions').addEventListener('click', () => {
 document.querySelector('#exportVehicles').addEventListener('click', () => {
     window.location.assign('api/reports.php?format=csv&dataset=vehicles');
 });
+bindVehicleActions(document.querySelector('#vehicleReportRows'), (id) => reportData?.vehicles.find((vehicle) => Number(vehicle.id) === id));
+bindTransactionActions(document.querySelector('#reportTransactionRows'));
 document.addEventListener('ledger:refresh', loadReports);
 loadReports();

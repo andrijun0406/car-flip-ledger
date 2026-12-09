@@ -39,7 +39,7 @@ Change both passwords before deploying this application or entering live data. T
 - A purchase creates its vehicle and purchase transaction together. Expenses and sales are limited to unsold vehicles. Recording a sale marks its vehicle sold; deleting the sale restores it to unsold.
 - Vehicle cost includes purchase and repair transactions; net profit is sale proceeds less cost. Shares use the vehicle’s Andri/Ovan percentages.
 - Capital movements are recorded against Andri. The report shows Andri’s net capital plus realized profit share as equity, and unsold vehicle funding grouped by Andri, Ovan, and the business pool.
-- The supplied ledger includes all requested amounts. For historical entries whose exact date was not provided, the seed uses estimated dates to preserve a usable chronological ledger; replace those dates with the source ledger’s exact dates when available.
+- The seed follows the `Sep - Oct 2026` workbook sheet. That sheet leaves the Sigra 2016 sale date blank, so its prior estimated date (`2025-05-18`) is retained.
 
 ## Security notes
 

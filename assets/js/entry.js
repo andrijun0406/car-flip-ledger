@@ -1,4 +1,5 @@
 import { api, escapeHTML, formatDate, formatIDR, notify, transactionLabel } from './api.js';
+import { bindTransactionActions, bindVehicleActions } from './row-actions.js';
 
 const isAdmin = document.body.dataset.role === 'admin';
 const form = document.querySelector('#transactionForm');
@@ -20,14 +21,6 @@ function transactionDate(item) {
 
 function transactionDateValue(item) {
     return String(transactionDate(item) || '').slice(0, 10);
-}
-
-function positivePatchAmount(value) {
-    if (typeof value !== 'string') return null;
-    const digits = value.trim().replace(/\./g, '');
-    if (!/^\d+$/.test(digits)) return null;
-    const amount = Number(digits);
-    return Number.isSafeInteger(amount) && amount > 0 ? String(amount) : null;
 }
 
 const today = new Date();
@@ -252,78 +245,11 @@ document.querySelector('#logoutButton').addEventListener('click', async () => {
     }
 });
 
-document.addEventListener('click', async (event) => {
-    const editTransaction = event.target.closest('[data-edit-transaction]');
-    const deleteTransaction = event.target.closest('[data-delete-transaction]');
-    const editVehicle = event.target.closest('[data-edit-vehicle]');
-    try {
-        if (editTransaction) {
-            const amount = window.prompt('Amount in Rupiah:', editTransaction.dataset.amount);
-            if (amount === null) return;
-            const validAmount = positivePatchAmount(amount);
-            if (!validAmount) {
-                notify('Enter a positive whole-number amount in Rupiah.', true);
-                return;
-            }
-            let normalizedPaidBy = 'andri';
-            const capitalMovement = ['capital_in', 'capital_out'].includes(editTransaction.dataset.txType);
-            if (!capitalMovement) {
-                const paidBy = window.prompt('Paid by: andri, ovan, or pool', editTransaction.dataset.paidBy);
-                if (paidBy === null) return;
-                normalizedPaidBy = paidBy.trim().toLowerCase();
-                if (!['andri', 'ovan', 'pool'].includes(normalizedPaidBy)) {
-                    notify('Paid by must be Andri, Ovan, or pool.', true);
-                    return;
-                }
-            }
-            const description = window.prompt('Description:', editTransaction.dataset.description);
-            if (description === null) return;
-            const date = window.prompt('Transaction date (YYYY-MM-DD):', editTransaction.dataset.date);
-            if (date === null) return;
-            await api('api/transactions.php', {
-                method: 'PATCH',
-                body: JSON.stringify({ id: Number(editTransaction.dataset.editTransaction), amount: validAmount, paid_by: normalizedPaidBy, description, date }),
-            });
-            notify('Transaction updated.');
-            await refresh();
-        } else if (deleteTransaction && window.confirm('Delete this transaction? This cannot be undone.')) {
-            const url = new URL('api/transactions.php', window.location.href);
-            url.searchParams.set('id', deleteTransaction.dataset.deleteTransaction);
-            await api(url, { method: 'DELETE' });
-            notify('Transaction deleted.');
-            await refresh();
-        } else if (editVehicle) {
-            const vehicle = vehicles.find((item) => item.id === Number(editVehicle.dataset.editVehicle));
-            if (!vehicle) return;
-            const title = window.prompt('Vehicle name:', vehicle.title);
-            if (title === null) return;
-            const andriSplit = window.prompt('Andri profit share (0–100):', vehicle.andri_split);
-            if (andriSplit === null) return;
-            const normalizedSplit = andriSplit.trim();
-            if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(normalizedSplit)) {
-                notify('Andri’s profit share must be a number from 0 to 100.', true);
-                return;
-            }
-            const andriShare = Number(normalizedSplit);
-            if (!Number.isFinite(andriShare) || andriShare < 0 || andriShare > 100) {
-                notify('Andri’s profit share must be a number from 0 to 100.', true);
-                return;
-            }
-            const roundedAndriShare = Math.round(andriShare * 100) / 100;
-            await api('api/vehicles.php', {
-                method: 'PATCH',
-                body: JSON.stringify({
-                    id: vehicle.id, title, plate_or_notes: vehicle.plate_or_notes,
-                    andri_split: roundedAndriShare, ovan_split: Math.round((100 - roundedAndriShare) * 100) / 100,
-                }),
-            });
-            notify('Vehicle details updated.');
-            await refresh();
-        }
-    } catch (error) {
-        notify(error.message, true);
-    }
-});
+if (isAdmin) {
+    bindTransactionActions(document.querySelector('#recentTransactions'));
+    bindVehicleActions(document.querySelector('#stockList'), (id) => vehicles.find((vehicle) => vehicle.id === id));
+    document.addEventListener('ledger:mutated', refresh);
+}
 
 updateFormFields();
 refresh();

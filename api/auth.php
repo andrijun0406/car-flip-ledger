@@ -33,8 +33,11 @@ try {
         jsonResponse(['error' => 'Password must be text.'], 422);
     }
     $password = $data['password'];
-    if ($username === '' || $password === '' || strlen($username) > 50) {
+    if ($password === '') {
         jsonResponse(['error' => 'Enter your username and password.'], 422);
+    }
+    if (mb_strlen($password, 'UTF-8') > 255) {
+        jsonResponse(['error' => 'Password must be 255 characters or fewer.'], 422);
     }
 
     $stmt = getDb()->prepare('SELECT id, username, password_hash, role, display_name FROM users WHERE username = ? LIMIT 1');

@@ -2,6 +2,16 @@ import { api, escapeHTML, formatDate, formatIDR, notify, transactionLabel } from
 
 let reportData = null;
 let profitChart = null;
+let chartLoadListenerAttached = false;
+let chartFallbackShown = false;
+
+function transactionDate(item) {
+    return item.tx_date || item.date || item.created_at;
+}
+
+function transactionDateValue(item) {
+    return String(transactionDate(item) || '').slice(0, 10);
+}
 
 function renderVehicleRows() {
     if (!reportData) return;
@@ -46,28 +56,46 @@ function renderTransactionRows() {
     }
     body.innerHTML = items.map((item) => `
         <tr>
-            <td class="date-cell">${formatDate(item.created_at)}</td>
+            <td class="date-cell">${formatDate(transactionDate(item))}</td>
             <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionLabel(item.tx_type))}</span></td>
             <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.vehicle_title && item.description ? `<small>${escapeHTML(item.description)}</small>` : ''}</td>
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? 'Business pool' : item.paid_by)}</span></td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
             <td>${escapeHTML(item.created_by || '—')}</td>
-            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${String(item.created_at).slice(0, 10)}" data-description="${escapeHTML(item.description || '')}">Edit</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">Delete</button></div></td>
+            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">Edit</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">Delete</button></div></td>
         </tr>`).join('');
 }
 
 function renderChart() {
+    if (!reportData?.vehicles) return;
     const sold = reportData.vehicles.filter((vehicle) => vehicle.status === 'sold');
+    const chartWrap = document.querySelector('.chart-wrap');
+    if (!chartWrap) return;
     if (!window.Chart) {
         if (document.readyState === 'complete') {
-            document.querySelector('#profitChart').parentElement.innerHTML = '<p class="empty-cell">The profit chart could not be loaded. Check your connection and refresh.</p>';
+            if (!chartFallbackShown) {
+                chartWrap.innerHTML = '<p class="empty-cell">The profit chart could not be loaded. Check your connection and refresh.</p>';
+                chartFallbackShown = true;
+            }
             return;
         }
-        window.addEventListener('load', renderChart, { once: true });
+        if (!chartLoadListenerAttached) {
+            chartLoadListenerAttached = true;
+            window.addEventListener('load', () => {
+                chartLoadListenerAttached = false;
+                renderChart();
+            }, { once: true });
+        }
         return;
     }
+    chartFallbackShown = false;
+    let canvas = chartWrap.querySelector('canvas');
+    if (!canvas) {
+        chartWrap.innerHTML = '<canvas id="profitChart" aria-label="Profit shares by sold vehicle"></canvas>';
+        canvas = chartWrap.querySelector('canvas');
+    }
     if (profitChart) profitChart.destroy();
-    profitChart = new window.Chart(document.querySelector('#profitChart'), {
+    profitChart = new window.Chart(canvas, {
         type: 'bar',
         data: {
             labels: sold.map((vehicle) => vehicle.title),
@@ -93,6 +121,7 @@ function renderChart() {
 }
 
 function renderSummary(summary) {
+    if (!summary) return;
     document.querySelector('#overviewSoldCount').textContent = String(summary.sold_count);
     document.querySelector('#overviewProfit').textContent = formatIDR(summary.total_profit);
     document.querySelector('#overviewEquity').textContent = formatIDR(summary.andri_equity);
@@ -105,7 +134,7 @@ function renderSummary(summary) {
 async function loadReports() {
     try {
         reportData = await api('api/reports.php');
-        renderSummary(reportData.summary);
+        renderSummary(reportData?.summary);
         renderVehicleRows();
         renderTransactionRows();
         renderChart();

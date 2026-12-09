@@ -8,7 +8,27 @@ const amountInput = document.querySelector('#amount');
 const estimatedSaleInput = document.querySelector('#estimatedSale');
 const preview = document.querySelector('#profitPreview');
 const entryMessage = document.querySelector('#entryMessage');
+const partnerSplitContext = document.querySelector('#partnerSplitContext');
+const paidBy = document.querySelector('#paidBy');
+const paidByNote = document.querySelector('#paidByNote');
 let vehicles = [];
+let previousNonCapitalPayer = paidBy.value;
+
+function transactionDate(item) {
+    return item.tx_date || item.date || item.created_at;
+}
+
+function transactionDateValue(item) {
+    return String(transactionDate(item) || '').slice(0, 10);
+}
+
+function positivePatchAmount(value) {
+    if (typeof value !== 'string') return null;
+    const digits = value.trim().replace(/\./g, '');
+    if (!/^\d+$/.test(digits)) return null;
+    const amount = Number(digits);
+    return Number.isSafeInteger(amount) && amount > 0 ? String(amount) : null;
+}
 
 const today = new Date();
 const todayLocal = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -33,6 +53,7 @@ function loadVehicles() {
         document.querySelector('#navStockCount').textContent = String(unsold.length);
         document.querySelector('#overviewUnsoldCount').textContent = String(unsold.length);
         document.querySelector('#overviewUnsoldCost').textContent = formatIDR(unsold.reduce((sum, vehicle) => sum + Number(vehicle.total_cost), 0));
+        document.querySelector('#overviewSoldCount').textContent = String(vehicles.filter((vehicle) => vehicle.status === 'sold').length);
         renderStock(unsold);
         updatePreview();
     });
@@ -63,15 +84,29 @@ function updateFormFields() {
     document.querySelector('#vehicleTitle').required = isPurchase;
     vehicleSelect.required = isVehicle;
     const capital = type === 'capital_in' || type === 'capital_out';
-    const paidBy = document.querySelector('#paidBy');
+    const wasCapital = paidBy.disabled;
     if (capital) {
+        if (!wasCapital) previousNonCapitalPayer = paidBy.value;
         paidBy.value = 'andri';
         paidBy.disabled = true;
     } else {
         paidBy.disabled = false;
+        if (wasCapital) paidBy.value = previousNonCapitalPayer;
+        previousNonCapitalPayer = paidBy.value;
+    }
+    paidByNote.hidden = !capital;
+    if (partnerSplitContext) {
+        const selected = vehicles.find((vehicle) => vehicle.id === Number(vehicleSelect.value));
+        partnerSplitContext.querySelector('strong').textContent = selected
+            ? `Agreed split: Andri ${selected.andri_split}% / Ovan ${selected.ovan_split}%`
+            : 'Default profit split: Andri 50% / Ovan 50%';
     }
     updatePreview();
 }
+
+paidBy.addEventListener('change', () => {
+    if (!paidBy.disabled) previousNonCapitalPayer = paidBy.value;
+});
 
 function updatePreview() {
     const type = typeSelect.value;
@@ -118,9 +153,9 @@ function renderTransactions(transactions) {
             <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionLabel(item.tx_type))}</span></td>
             <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.plate_or_notes ? `<small>${escapeHTML(item.plate_or_notes)}</small>` : ''}</td>
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? 'Business pool' : item.paid_by)}</span></td>
-            <td class="date-cell">${formatDate(item.created_at)}</td>
+            <td class="date-cell">${formatDate(transactionDate(item))}</td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
-            ${isAdmin ? `<td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${String(item.created_at).slice(0, 10)}" data-description="${escapeHTML(item.description || '')}">Edit</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">Delete</button></div></td>` : ''}
+            ${isAdmin ? `<td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">Edit</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">Delete</button></div></td>` : ''}
         </tr>`).join('');
 }
 
@@ -143,7 +178,7 @@ async function refresh() {
 }
 
 typeSelect.addEventListener('change', updateFormFields);
-vehicleSelect.addEventListener('change', updatePreview);
+vehicleSelect.addEventListener('change', updateFormFields);
 amountInput.addEventListener('input', () => {
     const digits = amountInput.value.replace(/\D/g, '');
     amountInput.value = digits ? new Intl.NumberFormat('id-ID').format(Number(digits)) : '';
@@ -159,6 +194,8 @@ document.querySelector('#recentTypeFilter').addEventListener('change', () => loa
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
     entryMessage.hidden = true;
+    entryMessage.classList.remove('message-error');
+    entryMessage.textContent = '';
     const submit = document.querySelector('#submitTransaction');
     const type = typeSelect.value;
     const payload = {
@@ -174,8 +211,9 @@ form.addEventListener('submit', async (event) => {
         if (isAdmin) payload.andri_split = Number(document.querySelector('#andriSplit').value);
     }
     if (type === 'car_expense' || type === 'car_sale') payload.vehicle_id = Number(vehicleSelect.value);
-    if (!payload.amount) {
-        entryMessage.textContent = 'Enter an amount greater than zero.';
+    if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+        entryMessage.textContent = 'Enter a positive whole-number amount in Rupiah.';
+        entryMessage.classList.add('message-error');
         entryMessage.hidden = false;
         return;
     }
@@ -222,15 +260,29 @@ document.addEventListener('click', async (event) => {
         if (editTransaction) {
             const amount = window.prompt('Amount in Rupiah:', editTransaction.dataset.amount);
             if (amount === null) return;
-            const paidBy = window.prompt('Paid by: andri, ovan, or pool', editTransaction.dataset.paidBy);
-            if (paidBy === null) return;
+            const validAmount = positivePatchAmount(amount);
+            if (!validAmount) {
+                notify('Enter a positive whole-number amount in Rupiah.', true);
+                return;
+            }
+            let normalizedPaidBy = 'andri';
+            const capitalMovement = ['capital_in', 'capital_out'].includes(editTransaction.dataset.txType);
+            if (!capitalMovement) {
+                const paidBy = window.prompt('Paid by: andri, ovan, or pool', editTransaction.dataset.paidBy);
+                if (paidBy === null) return;
+                normalizedPaidBy = paidBy.trim().toLowerCase();
+                if (!['andri', 'ovan', 'pool'].includes(normalizedPaidBy)) {
+                    notify('Paid by must be Andri, Ovan, or pool.', true);
+                    return;
+                }
+            }
             const description = window.prompt('Description:', editTransaction.dataset.description);
             if (description === null) return;
             const date = window.prompt('Transaction date (YYYY-MM-DD):', editTransaction.dataset.date);
             if (date === null) return;
             await api('api/transactions.php', {
                 method: 'PATCH',
-                body: JSON.stringify({ id: Number(editTransaction.dataset.editTransaction), amount: amount.replace(/\D/g, ''), paid_by: paidBy.trim().toLowerCase(), description, date }),
+                body: JSON.stringify({ id: Number(editTransaction.dataset.editTransaction), amount: validAmount, paid_by: normalizedPaidBy, description, date }),
             });
             notify('Transaction updated.');
             await refresh();
@@ -247,11 +299,22 @@ document.addEventListener('click', async (event) => {
             if (title === null) return;
             const andriSplit = window.prompt('Andri profit share (0–100):', vehicle.andri_split);
             if (andriSplit === null) return;
+            const normalizedSplit = andriSplit.trim();
+            if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(normalizedSplit)) {
+                notify('Andri’s profit share must be a number from 0 to 100.', true);
+                return;
+            }
+            const andriShare = Number(normalizedSplit);
+            if (!Number.isFinite(andriShare) || andriShare < 0 || andriShare > 100) {
+                notify('Andri’s profit share must be a number from 0 to 100.', true);
+                return;
+            }
+            const roundedAndriShare = Math.round(andriShare * 100) / 100;
             await api('api/vehicles.php', {
                 method: 'PATCH',
                 body: JSON.stringify({
                     id: vehicle.id, title, plate_or_notes: vehicle.plate_or_notes,
-                    andri_split: Number(andriSplit), ovan_split: 100 - Number(andriSplit),
+                    andri_split: roundedAndriShare, ovan_split: Math.round((100 - roundedAndriShare) * 100) / 100,
                 }),
             });
             notify('Vehicle details updated.');

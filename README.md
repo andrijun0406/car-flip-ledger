@@ -4,10 +4,10 @@ A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership
 
 ## Requirements
 
-- PHP 8.0+ with PDO MySQL
+- PHP 8.0+ with PDO MySQL and the `mbstring` extension
 - MySQL 8+
 - A web server that serves PHP from this directory
-- Internet access in the browser for Chart.js and the optional Google Fonts stylesheet
+- Internet access in the browser for Chart.js
 
 ## Installation
 

@@ -36,10 +36,9 @@ $admin = $user['role'] === 'admin';
             </nav>
             <div class="sidebar-bottom">
                 <div class="side-label">SIGNED IN AS</div>
-                <div class="profile-chip"><span class="avatar"><?= htmlspecialchars(strtoupper(substr($user['display_name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></span>
+                <div class="profile-chip"><span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span><strong><?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= $admin ? 'Administrator' : 'Partner' ?></small></span>
                 </div>
-                <button class="button button-quiet button-logout" id="logoutButton" type="button">Sign out <span aria-hidden="true">↗</span></button>
             </div>
         </aside>
 
@@ -47,7 +46,9 @@ $admin = $user['role'] === 'admin';
             <header class="topbar">
                 <div class="mobile-brand"><span class="brand-mark">CF</span><strong>CAR FLIP LEDGER</strong></div>
                 <div class="breadcrumb">Partnership <span>/</span> <strong>Overview</strong></div>
-                <div class="topbar-right"><span class="live-dot"></span> Ledger up to date <span class="topbar-date" id="todayLabel"></span></div>
+                <div class="topbar-right"><span class="live-dot"></span> Ledger up to date <span class="topbar-date" id="todayLabel"></span>
+                    <button class="button button-quiet button-logout" id="logoutButton" type="button" aria-label="Sign out">Sign out <span aria-hidden="true">↗</span></button>
+                </div>
             </header>
             <div class="page-content">
                 <section class="page-heading">
@@ -97,6 +98,12 @@ $admin = $user['role'] === 'admin';
                                         <option value="capital_out">Capital withdrawal</option>
                                     </select>
                                 </div>
+                                <?php if (!$admin): ?>
+                                <div class="field field-span partner-split-context" id="partnerSplitContext">
+                                    <strong>Default profit split: Andri 50% / Ovan 50%</strong>
+                                    <small>Andri sets any vehicle-specific changes. The selected vehicle’s agreed split appears in the preview.</small>
+                                </div>
+                                <?php endif; ?>
                                 <div class="field field-span vehicle-field" id="vehicleSelectField" hidden>
                                     <label for="vehicleId">Unsold vehicle</label><select id="vehicleId" name="vehicle_id"></select>
                                 </div>
@@ -120,6 +127,7 @@ $admin = $user['role'] === 'admin';
                                     <select id="paidBy" name="paid_by">
                                         <option value="andri">Andri</option><option value="ovan">Ovan</option><option value="pool">Business pool</option>
                                     </select>
+                                    <small class="field-note" id="paidByNote" hidden>Capital movements are attributed to Andri. Your previous payer choice returns when you switch back.</small>
                                 </div>
                                 <div class="field">
                                     <label for="txDate">Transaction date</label><input id="txDate" name="date" type="date" required>

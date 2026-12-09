@@ -1,3 +1,6 @@
+-- Hostinger / existing database: back up first, select the target DB in phpMyAdmin,
+-- then omit these CREATE DATABASE / USE statements if phpMyAdmin already selected it.
+-- The following DROP TABLE statements replace the ledger tables and their data.
 CREATE DATABASE IF NOT EXISTS car_flip_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE car_flip_db;
 
@@ -45,6 +48,7 @@ CREATE TABLE transactions (
     INDEX idx_transaction_type (tx_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Temporary seed password for both users is "password" (bcrypt hash); change it before live Hostinger use.
 INSERT INTO users (id, username, password_hash, role, display_name) VALUES
 (1, 'andri', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.', 'admin', 'Andri'),
 (2, 'ovan', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.', 'partner', 'Ovan');

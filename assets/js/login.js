@@ -6,24 +6,37 @@ const errorBox = document.querySelector('#loginError');
 form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = form.querySelector('button[type="submit"]');
-    errorBox.hidden = true;
-    button.disabled = true;
-    button.textContent = 'Signing in…';
+    const usernameInput = form.elements.username;
+    const passwordInput = form.elements.password;
+    if (!usernameInput || !passwordInput) return;
+    if (errorBox) {
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+    }
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Signing in…';
+    }
     try {
         const result = await api('api/auth.php', {
             method: 'POST',
             body: JSON.stringify({
                 action: 'login',
-                username: form.elements.username.value.trim(),
-                password: form.elements.password.value,
+                username: usernameInput.value.trim(),
+                password: passwordInput.value,
             }),
         });
-        setCsrfToken(result.csrf_token);
+        if (typeof result.csrf_token === 'string') setCsrfToken(result.csrf_token);
         window.location.assign('dashboard.php');
     } catch (error) {
-        errorBox.textContent = error.message;
-        errorBox.hidden = false;
-        button.disabled = false;
-        button.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
+        if (errorBox) {
+            errorBox.textContent = error.message;
+            errorBox.hidden = false;
+        }
+        passwordInput.focus();
+        if (button) {
+            button.disabled = false;
+            button.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
+        }
     }
 });

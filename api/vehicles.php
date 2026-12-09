@@ -45,7 +45,12 @@ try {
     $notes = textValue($data['plate_or_notes'] ?? $vehicle['plate_or_notes'], 'Plate or notes', 180);
     $andriSplit = filter_var($data['andri_split'] ?? $vehicle['andri_split'], FILTER_VALIDATE_FLOAT);
     $ovanSplit = filter_var($data['ovan_split'] ?? $vehicle['ovan_split'], FILTER_VALIDATE_FLOAT);
-    if ($andriSplit === false || $ovanSplit === false
+    if ($andriSplit === false || $ovanSplit === false) {
+        jsonResponse(['error' => 'Enter valid profit shares totaling 100%.'], 422);
+    }
+    $andriSplit = round((float)$andriSplit, 2);
+    $ovanSplit = round((float)$ovanSplit, 2);
+    if (!is_finite($andriSplit) || !is_finite($ovanSplit)
         || $andriSplit < 0 || $andriSplit > 100 || $ovanSplit < 0 || $ovanSplit > 100
         || abs($andriSplit + $ovanSplit - 100) > 0.001) {
         jsonResponse(['error' => 'Enter a title and valid profit shares totaling 100%.'], 422);

@@ -13,7 +13,8 @@ function syncVehicleSale(PDO $db, int $vehicleId): void
 
 function syncVehiclePurchaseDate(PDO $db, int $vehicleId): void
 {
-    $stmt = $db->prepare("SELECT MIN(DATE(created_at)) FROM transactions WHERE vehicle_id = ? AND tx_type = 'car_purchase'");
+    $stmt = $db->prepare("SELECT COALESCE(MIN(CASE WHEN tx_type = 'car_purchase' THEN DATE(created_at) END), MIN(DATE(created_at)))
+                          FROM transactions WHERE vehicle_id = ?");
     $stmt->execute([$vehicleId]);
     $purchaseDate = $stmt->fetchColumn();
     $stmt = $db->prepare('UPDATE vehicles SET purchase_date = ? WHERE id = ?');
@@ -48,6 +49,7 @@ try {
             array_push($params, $search, $search, $search, $search);
         }
         $sql = "SELECT t.id, t.vehicle_id, t.tx_type, t.paid_by, t.amount, t.description, t.created_at,
+                       DATE(t.created_at) AS tx_date,
                        v.title AS vehicle_title, v.plate_or_notes
                 FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id";
         if ($where) {
@@ -151,7 +153,7 @@ try {
             jsonResponse(['error' => 'Invalid funding partner for this transaction.'], 422);
         }
         $description = textValue($data['description'] ?? $transaction['description'], 'Description', 255);
-        $date = isset($data['date']) ? transactionDate($data['date']) : $transaction['created_at'];
+        $date = !empty($data['date']) ? transactionDate($data['date']) : $transaction['created_at'];
         $stmt = $db->prepare('UPDATE transactions SET amount = ?, paid_by = ?, description = ?, created_at = ? WHERE id = ?');
         $stmt->execute([$amount, $paidBy, $description, $date, $id]);
         if ($transaction['vehicle_id'] && $transaction['tx_type'] === 'car_sale') {

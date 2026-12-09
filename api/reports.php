@@ -28,7 +28,7 @@ try {
                                 FROM vehicles v LEFT JOIN transactions t ON t.vehicle_id = v.id
                                 GROUP BY v.id ORDER BY v.id");
         } else {
-            $stmt = $db->query("SELECT t.created_at, t.tx_type, v.title AS vehicle_title, v.plate_or_notes,
+            $stmt = $db->query("SELECT DATE(t.created_at) AS tx_date, t.tx_type, v.title AS vehicle_title, v.plate_or_notes,
                                        t.description, t.paid_by, t.amount, u.display_name AS created_by
                                 FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id
                                 LEFT JOIN users u ON u.id = t.created_by
@@ -54,8 +54,8 @@ try {
             fputcsv($out, ['Date', 'Type', 'Vehicle', 'Plate / notes', 'Description', 'Paid by', 'Amount (IDR)', 'Entered by']);
             foreach ($rows as $row) {
                 fputcsv($out, [
-                    $row['created_at'], $row['tx_type'], csvCell($row['vehicle_title'] ?? ''), csvCell($row['plate_or_notes'] ?? ''),
-                    csvCell($row['description']), $row['paid_by'], $row['amount'], csvCell($row['created_by'] ?? ''),
+                    $row['tx_date'], $row['tx_type'], csvCell($row['vehicle_title'] ?? ''), csvCell($row['plate_or_notes'] ?? ''),
+                    csvCell($row['description']), ['andri' => 'Andri', 'ovan' => 'Ovan', 'pool' => 'Business pool'][$row['paid_by']], $row['amount'], csvCell($row['created_by'] ?? ''),
                 ]);
             }
         }
@@ -87,9 +87,7 @@ try {
         COALESCE(SUM(CASE WHEN t.tx_type = 'capital_in' AND t.paid_by = 'andri' THEN t.amount
                           WHEN t.tx_type = 'capital_out' AND t.paid_by = 'andri' THEN -t.amount ELSE 0 END), 0) AS andri_net_capital,
         COALESCE(SUM(CASE WHEN t.tx_type = 'car_purchase' OR t.tx_type = 'car_expense' THEN t.amount ELSE 0 END), 0) AS total_vehicle_cost,
-        COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS total_revenue,
-        COUNT(DISTINCT CASE WHEN v.status = 'sold' THEN v.id END) AS sold_count,
-        COUNT(DISTINCT CASE WHEN v.status = 'unsold' THEN v.id END) AS unsold_count
+        COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS total_revenue
         FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id");
     $summary = $summaryQuery->fetch();
     $totalProfit = 0;
@@ -99,12 +97,16 @@ try {
     $unsoldAndriCost = 0;
     $unsoldOvanCost = 0;
     $unsoldPoolCost = 0;
+    $soldCount = 0;
+    $unsoldCount = 0;
     foreach ($vehicles as $vehicle) {
         if ($vehicle['status'] === 'sold') {
+            $soldCount++;
             $totalProfit += (int)$vehicle['net_profit'];
             $andriProfit += (int)$vehicle['andri_profit'];
             $ovanProfit += (int)$vehicle['ovan_profit'];
         } else {
+            $unsoldCount++;
             $unsoldCost += (int)$vehicle['total_cost'];
             $unsoldAndriCost += (int)$vehicle['andri_funding'];
             $unsoldOvanCost += (int)$vehicle['ovan_funding'];
@@ -114,8 +116,8 @@ try {
     $summary['andri_net_capital'] = (int)$summary['andri_net_capital'];
     $summary['total_vehicle_cost'] = (int)$summary['total_vehicle_cost'];
     $summary['total_revenue'] = (int)$summary['total_revenue'];
-    $summary['sold_count'] = (int)$summary['sold_count'];
-    $summary['unsold_count'] = (int)$summary['unsold_count'];
+    $summary['sold_count'] = $soldCount;
+    $summary['unsold_count'] = $unsoldCount;
     $summary['total_profit'] = $totalProfit;
     $summary['andri_profit'] = $andriProfit;
     $summary['ovan_profit'] = $ovanProfit;
@@ -126,6 +128,7 @@ try {
     $summary['unsold_pool_cost'] = $unsoldPoolCost;
 
     $stmt = $db->query("SELECT t.id, t.vehicle_id, t.tx_type, t.paid_by, t.amount, t.description, t.created_at,
+                               DATE(t.created_at) AS tx_date,
                                v.title AS vehicle_title, v.plate_or_notes, u.display_name AS created_by
                         FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id
                         LEFT JOIN users u ON u.id = t.created_by

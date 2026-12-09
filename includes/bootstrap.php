@@ -7,9 +7,11 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name('car_flip_ledger');
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    $forwardedProto = strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
+    $secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwardedProto === 'https';
     session_set_cookie_params([
         'httponly' => true,
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => $secureCookie,
         'samesite' => 'Lax',
     ]);
     session_start();
@@ -90,7 +92,7 @@ function textValue(mixed $value, string $field, int $maxLength, bool $required =
     if ($required && $value === '') {
         jsonResponse(['error' => "{$field} is required."], 422);
     }
-    if (strlen($value) > $maxLength) {
+    if (mb_strlen($value, 'UTF-8') > $maxLength) {
         jsonResponse(['error' => "{$field} must be {$maxLength} characters or fewer."], 422);
     }
     return $value;

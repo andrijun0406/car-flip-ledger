@@ -25,7 +25,7 @@ A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership
 For an existing installation, do not re-import `database.sql` because it recreates the tables and seed data. Apply this one-time schema update instead:
 
 ```sql
-ALTER TABLE vehicles ADD photo_path VARCHAR(255) NULL DEFAULT NULL;
+ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
 ```
 
 Ensure PHP can write to `uploads/vehicles/`. Optional local showcase photos can be placed at `assets/images/showcase/granmax.jpg`, `agya.jpg`, `sigra.jpg`, and `avanza.jpg` (or use `.webp`); styled local SVG cards appear automatically when those photos are absent. The ledger uses `assets/images/placeholder-car.svg` until a vehicle photo is uploaded. English / Bahasa Indonesia preference is stored in the browser as `cfl_lang`.

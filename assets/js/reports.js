@@ -5,7 +5,6 @@ import { t } from './i18n.js';
 let reportData = null;
 let profitChart = null;
 let chartLoadListenerAttached = false;
-let chartFallbackShown = false;
 
 function transactionDate(item) {
     return item.tx_date || item.date || item.created_at;
@@ -75,10 +74,7 @@ function renderChart() {
     if (!chartWrap) return;
     if (!window.Chart) {
         if (document.readyState === 'complete') {
-            if (!chartFallbackShown) {
-                chartWrap.innerHTML = `<p class="empty-cell">${t('chart_load_error')}</p>`;
-                chartFallbackShown = true;
-            }
+            chartWrap.innerHTML = `<p class="empty-cell">${t('chart_load_error')}</p>`;
             return;
         }
         if (!chartLoadListenerAttached) {
@@ -90,10 +86,9 @@ function renderChart() {
         }
         return;
     }
-    chartFallbackShown = false;
     let canvas = chartWrap.querySelector('canvas');
     if (!canvas) {
-        chartWrap.innerHTML = '<canvas id="profitChart" aria-label="Profit shares by sold vehicle"></canvas>';
+        chartWrap.innerHTML = `<canvas id="profitChart" aria-label="${t('profit_chart_alt')}"></canvas>`;
         canvas = chartWrap.querySelector('canvas');
     }
     if (profitChart) profitChart.destroy();

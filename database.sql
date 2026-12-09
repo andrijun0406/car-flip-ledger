@@ -1,3 +1,5 @@
+-- Existing databases: back up first, then run this once instead of re-importing this reset/seed script:
+-- ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
 -- Hostinger / existing database: back up first, select the target DB in phpMyAdmin,
 -- then omit these CREATE DATABASE / USE statements if phpMyAdmin already selected it.
 -- The following DROP TABLE statements replace the ledger tables and their data.
@@ -54,24 +56,24 @@ INSERT INTO users (id, username, password_hash, role, display_name) VALUES
 (1, 'andri', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.', 'admin', 'Andri'),
 (2, 'ovan', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.', 'partner', 'Ovan');
 
-INSERT INTO vehicles (id, title, plate_or_notes, purchase_date, sold_date, status, andri_split, ovan_split) VALUES
-(1, 'Agya GR Sport 2022 (1.2 G A/T)', 'Hitam A1486RT', '2025-03-02', '2025-04-21', 'sold', 50.00, 50.00),
-(2, 'Sigra 2016', '', '2025-04-21', '2025-05-18', 'sold', 50.00, 50.00),
-(3, 'Grandmax 2014', '', '2025-06-09', '2025-06-20', 'sold', 50.00, 50.00),
-(4, 'Calya Automatic 2017', '', '2025-05-21', '2025-08-04', 'sold', 50.00, 50.00),
-(5, 'Toyota Avanza 2009 E Manual', '', '2025-05-27', '2025-08-04', 'sold', 25.00, 75.00),
-(6, 'Toyota Avanza 2012', '', '2025-08-04', '2025-08-04', 'sold', 50.00, 50.00),
-(7, 'Grandmax Mini 2015', '', '2025-08-04', '2025-09-25', 'sold', 50.00, 50.00),
-(8, 'Toyota Avanza 2013 Silver', '', '2025-08-04', '2025-11-23', 'sold', 50.00, 50.00),
-(9, 'Sigra 2019 R Manual Red', '', '2025-10-06', '2026-01-10', 'sold', 50.00, 50.00),
-(10, 'Mobilio 2014 E MT', '', '2025-12-13', '2026-01-10', 'sold', 50.00, 50.00),
-(11, 'Daihatu Sigra R 2021 Abu-Abu', '', '2026-02-21', '2026-03-18', 'sold', 50.00, 50.00),
-(12, 'Toyota Avanza G MT 2017 Putih', '', '2026-02-26', '2026-04-01', 'sold', 50.00, 50.00),
-(13, 'Daihatsu Luxio Manual 2013 Putih', '', '2026-02-21', '2026-04-05', 'sold', 50.00, 50.00),
-(14, 'Toyota Avanza 2015 G Luxury Abu2', '', '2026-04-10', '2026-06-09', 'sold', 50.00, 50.00),
-(15, 'Grandmax Putih', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00),
-(16, 'Brio Hitam 2015', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00),
-(17, 'Xenia R 2017', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00);
+INSERT INTO vehicles (id, title, plate_or_notes, purchase_date, sold_date, status, andri_split, ovan_split, photo_path) VALUES
+(1, 'Agya GR Sport 2022 (1.2 G A/T)', 'Hitam A1486RT', '2025-03-02', '2025-04-21', 'sold', 50.00, 50.00, NULL),
+(2, 'Sigra 2016', '', '2025-04-21', '2025-05-18', 'sold', 50.00, 50.00, NULL),
+(3, 'Grandmax 2014', '', '2025-06-09', '2025-06-20', 'sold', 50.00, 50.00, NULL),
+(4, 'Calya Automatic 2017', '', '2025-05-21', '2025-08-04', 'sold', 50.00, 50.00, NULL),
+(5, 'Toyota Avanza 2009 E Manual', '', '2025-05-27', '2025-08-04', 'sold', 25.00, 75.00, NULL),
+(6, 'Toyota Avanza 2012', '', '2025-08-04', '2025-08-04', 'sold', 50.00, 50.00, NULL),
+(7, 'Grandmax Mini 2015', '', '2025-08-04', '2025-09-25', 'sold', 50.00, 50.00, NULL),
+(8, 'Toyota Avanza 2013 Silver', '', '2025-08-04', '2025-11-23', 'sold', 50.00, 50.00, NULL),
+(9, 'Sigra 2019 R Manual Red', '', '2025-10-06', '2026-01-10', 'sold', 50.00, 50.00, NULL),
+(10, 'Mobilio 2014 E MT', '', '2025-12-13', '2026-01-10', 'sold', 50.00, 50.00, NULL),
+(11, 'Daihatu Sigra R 2021 Abu-Abu', '', '2026-02-21', '2026-03-18', 'sold', 50.00, 50.00, NULL),
+(12, 'Toyota Avanza G MT 2017 Putih', '', '2026-02-26', '2026-04-01', 'sold', 50.00, 50.00, NULL),
+(13, 'Daihatsu Luxio Manual 2013 Putih', '', '2026-02-21', '2026-04-05', 'sold', 50.00, 50.00, NULL),
+(14, 'Toyota Avanza 2015 G Luxury Abu2', '', '2026-04-10', '2026-06-09', 'sold', 50.00, 50.00, NULL),
+(15, 'Grandmax Putih', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00, NULL),
+(16, 'Brio Hitam 2015', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00, NULL),
+(17, 'Xenia R 2017', '', '2026-10-13', NULL, 'unsold', 50.00, 50.00, NULL);
 
 -- The workbook has no date for the Sigra 2016 sale; keep its prior estimated date.
 INSERT INTO transactions (vehicle_id, tx_type, paid_by, amount, description, created_by, created_at) VALUES

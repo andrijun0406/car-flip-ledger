@@ -463,6 +463,7 @@ const apiMessages = {
 };
 
 let language = 'en';
+let initialized = false;
 
 export function t(key) {
     return dictionaries[language][key] ?? dictionaries.en[key] ?? key;
@@ -498,28 +499,40 @@ function applyLanguage(nextLanguage) {
     });
     document.querySelectorAll('[data-language-toggle]').forEach((button) => {
         button.dataset.currentLang = language;
+        button.innerHTML = language === 'en'
+            ? '<span class="lang-en">EN</span> | ID'
+            : 'EN | <span class="lang-id">ID</span>';
         button.setAttribute('aria-label', t(language === 'en' ? 'switch_to_id' : 'switch_to_en'));
         button.title = t(language === 'en' ? 'switch_to_id' : 'switch_to_en');
     });
     document.dispatchEvent(new CustomEvent('cfl:languagechange', { detail: { language } }));
 }
 
-try {
-    language = localStorage.getItem('cfl_lang') === 'id' ? 'id' : 'en';
-} catch {
-    language = 'en';
+export function setLanguage(nextLanguage) {
+    const next = nextLanguage === 'id' ? 'id' : 'en';
+    try {
+        localStorage.setItem('cfl_lang', next);
+    } catch {
+        // The selected language remains active for this page view.
+    }
+    applyLanguage(next);
 }
 
-document.addEventListener('click', (event) => {
-    const toggle = event.target instanceof Element ? event.target.closest('[data-language-toggle]') : null;
-    if (!toggle) return;
-    language = language === 'en' ? 'id' : 'en';
-    try {
-        localStorage.setItem('cfl_lang', language);
-    } catch {
-        // The current selection still applies for this page view.
+export function initializeLanguage() {
+    if (!initialized) {
+        document.addEventListener('click', (event) => {
+            const toggle = event.target instanceof Element ? event.target.closest('[data-language-toggle]') : null;
+            if (toggle) setLanguage(language === 'en' ? 'id' : 'en');
+        });
+        initialized = true;
     }
-    applyLanguage(language);
-});
 
-applyLanguage(language);
+    try {
+        const savedLanguage = localStorage.getItem('cfl_lang');
+        applyLanguage(savedLanguage === 'id' ? 'id' : 'en');
+    } catch {
+        applyLanguage('en');
+    }
+}
+
+initializeLanguage();

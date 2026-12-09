@@ -63,7 +63,7 @@ try {
         exit;
     }
 
-    $vehiclesQuery = $db->query("SELECT v.id, v.title, v.plate_or_notes, v.purchase_date, v.sold_date, v.status,
+    $vehiclesQuery = $db->query("SELECT v.id, v.title, v.plate_or_notes, v.purchase_date, v.sold_date, v.status, v.photo_path,
                                         v.andri_split, v.ovan_split,
                                         COALESCE(SUM(CASE WHEN t.tx_type IN ('car_purchase', 'car_expense') THEN t.amount ELSE 0 END), 0) AS total_cost,
                                         COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS revenue,

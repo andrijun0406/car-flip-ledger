@@ -1,3 +1,5 @@
+import { currentLanguage, localizedMessage, t } from './i18n.js';
+
 let csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
 export function setCsrfToken(token) {
@@ -32,7 +34,7 @@ export async function api(url, options = {}) {
     const contentType = response.headers.get('content-type') || '';
     const result = contentType.includes('application/json') ? await response.json() : null;
     if (!response.ok) {
-        throw new Error(result?.error || `Request failed (${response.status}).`);
+        throw new Error(localizedMessage(result?.error || `Request failed (${response.status}).`));
     }
     return result;
 }
@@ -40,16 +42,18 @@ export async function api(url, options = {}) {
 export function formatDate(value) {
     if (!value) return '—';
     const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
-    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+    return new Intl.DateTimeFormat(currentLanguage() === 'id' ? 'id-ID' : 'en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+    }).format(date);
 }
 
 export function transactionLabel(type) {
     return ({
-        car_purchase: 'Car purchase',
-        car_expense: 'Repair / expense',
-        car_sale: 'Car sale',
-        capital_in: 'Capital injection',
-        capital_out: 'Capital withdrawal',
+        car_purchase: t('car_purchase'),
+        car_expense: t('car_expense'),
+        car_sale: t('car_sale'),
+        capital_in: t('capital_in'),
+        capital_out: t('capital_out'),
     })[type] || type;
 }
 

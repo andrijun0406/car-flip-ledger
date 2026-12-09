@@ -33,6 +33,7 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $user = requireUser();
     $db = getDb();
+    $uploadedPhotoPath = null;
 
     if ($method === 'GET') {
         $limit = filter_var($_GET['limit'] ?? 150, FILTER_VALIDATE_INT);
@@ -63,7 +64,8 @@ try {
 
     if ($method === 'POST') {
         requireCsrf();
-        $data = requestData();
+        $isMultipart = str_contains(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data');
+        $data = $isMultipart ? $_POST : requestData();
         $type = $data['tx_type'] ?? '';
         $types = ['car_purchase', 'car_expense', 'car_sale', 'capital_in', 'capital_out'];
         if (!in_array($type, $types, true)) {
@@ -81,6 +83,9 @@ try {
         }
         $date = transactionDate($data['date'] ?? null);
         $description = textValue($data['description'] ?? '', 'Description', 255);
+        if ($type !== 'car_purchase' && isset($_FILES['photo'])) {
+            jsonResponse(['error' => 'Photos can only be uploaded with a vehicle purchase.'], 422);
+        }
 
         $db->beginTransaction();
         if ($type === 'car_purchase') {
@@ -91,9 +96,12 @@ try {
                 $db->rollBack();
                 jsonResponse(['error' => 'Enter vehicle details and a valid Andri profit share (0–100%).'], 422);
             }
+            if (isset($_FILES['photo'])) {
+                $uploadedPhotoPath = saveVehiclePhotoUpload($_FILES['photo']);
+            }
             $purchaseDate = substr($date, 0, 10);
-            $stmt = $db->prepare("INSERT INTO vehicles (title, plate_or_notes, purchase_date, andri_split, ovan_split, status) VALUES (?, ?, ?, ?, ?, 'unsold')");
-            $stmt->execute([$title, $notes, $purchaseDate, $andriSplit, 100 - $andriSplit]);
+            $stmt = $db->prepare("INSERT INTO vehicles (title, plate_or_notes, purchase_date, andri_split, ovan_split, status, photo_path) VALUES (?, ?, ?, ?, ?, 'unsold', ?)");
+            $stmt->execute([$title, $notes, $purchaseDate, $andriSplit, 100 - $andriSplit, $uploadedPhotoPath]);
             $vehicleId = (int)$db->lastInsertId();
         } elseif (in_array($type, ['car_expense', 'car_sale'], true)) {
             $vehicleId = filter_var($data['vehicle_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -204,6 +212,12 @@ try {
 } catch (Throwable $error) {
     if (isset($db) && $db instanceof PDO && $db->inTransaction()) {
         $db->rollBack();
+    }
+    if (isset($uploadedPhotoPath) && is_string($uploadedPhotoPath)) {
+        $photoFile = dirname(__DIR__) . '/' . $uploadedPhotoPath;
+        if (is_file($photoFile)) {
+            unlink($photoFile);
+        }
     }
     apiFailure($error);
 }

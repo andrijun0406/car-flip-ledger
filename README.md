@@ -4,7 +4,7 @@ A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership
 
 ## Requirements
 
-- PHP 8.0+ with PDO MySQL and the `mbstring` extension
+- PHP 8.0+ with PDO MySQL, `mbstring`, and `fileinfo`
 - MySQL 8+
 - A web server that serves PHP from this directory
 - Internet access in the browser for Chart.js
@@ -21,6 +21,14 @@ A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership
    ```
 
 5. Open <http://localhost:8000>.
+
+For an existing installation, do not re-import `database.sql` because it recreates the tables and seed data. Apply this one-time schema update instead:
+
+```sql
+ALTER TABLE vehicles ADD photo_path VARCHAR(255) NULL DEFAULT NULL;
+```
+
+Ensure PHP can write to `uploads/vehicles/`. Optional local showcase photos can be placed at `assets/images/showcase/granmax.jpg`, `agya.jpg`, `sigra.jpg`, and `avanza.jpg` (or use `.webp`); styled local SVG cards appear automatically when those photos are absent. The ledger uses `assets/images/placeholder-car.svg` until a vehicle photo is uploaded. English / Bahasa Indonesia preference is stored in the browser as `cfl_lang`.
 
 ## Temporary seed accounts
 
@@ -43,4 +51,4 @@ Change both passwords before deploying this application or entering live data. T
 
 ## Security notes
 
-The application uses PHP sessions, CSRF tokens for state-changing API requests, prepared PDO statements, and role checks on protected endpoints. Keep `config.php` private and configure HTTPS in production so session cookies are secure. Back up the database regularly.
+The application uses PHP sessions, CSRF tokens for state-changing API requests, prepared PDO statements, and role checks on protected endpoints. Keep `config.php` private and configure HTTPS in production so session cookies are secure. Back up the database regularly. Vehicle photos are limited to JPEG, PNG, or WebP images up to 5 MB and are stored under `uploads/vehicles/`; `uploads/.htaccess` blocks script execution on Apache-compatible hosts.

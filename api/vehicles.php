@@ -4,14 +4,23 @@ require_once dirname(__DIR__) . '/includes/bootstrap.php';
 
 try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    $uploadedPhotoPath = null;
+    $multipartPatch = $method === 'POST'
+        && ($_POST['_method'] ?? '') === 'PATCH'
+        && str_contains(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data');
+    if ($multipartPatch) {
+        $method = 'PATCH';
+    }
     requireUser();
     $db = getDb();
 
     if ($method === 'GET') {
         $status = $_GET['status'] ?? '';
         $sql = "SELECT v.id, v.title, v.plate_or_notes, v.purchase_date, v.sold_date, v.status,
-                       v.andri_split, v.ovan_split,
+                       v.andri_split, v.ovan_split, v.photo_path,
                        COALESCE(SUM(CASE WHEN t.tx_type IN ('car_purchase', 'car_expense') THEN t.amount ELSE 0 END), 0) AS total_cost,
+                       COALESCE(SUM(CASE WHEN t.tx_type = 'car_purchase' THEN t.amount ELSE 0 END), 0) AS purchase_cost,
+                       COALESCE(SUM(CASE WHEN t.tx_type = 'car_expense' THEN t.amount ELSE 0 END), 0) AS expense_cost,
                        COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS sale_amount
                 FROM vehicles v LEFT JOIN transactions t ON t.vehicle_id = v.id";
         $params = [];
@@ -22,7 +31,20 @@ try {
         $sql .= ' GROUP BY v.id ORDER BY CASE WHEN v.status = \'unsold\' THEN 0 ELSE 1 END, COALESCE(v.sold_date, v.purchase_date) DESC, v.id DESC';
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        jsonResponse(['vehicles' => $stmt->fetchAll()]);
+        $vehicles = $stmt->fetchAll();
+        $transactions = $db->query("SELECT vehicle_id, tx_type, amount, description, paid_by, DATE(created_at) AS tx_date
+                                    FROM transactions
+                                    WHERE vehicle_id IS NOT NULL AND tx_type IN ('car_purchase', 'car_expense')
+                                    ORDER BY created_at, id")->fetchAll();
+        $byVehicle = [];
+        foreach ($transactions as $transaction) {
+            $byVehicle[(int)$transaction['vehicle_id']][] = $transaction;
+        }
+        foreach ($vehicles as &$vehicle) {
+            $vehicle['transactions'] = $byVehicle[(int)$vehicle['id']] ?? [];
+        }
+        unset($vehicle);
+        jsonResponse(['vehicles' => $vehicles]);
     }
 
     if ($method !== 'PATCH') {
@@ -30,7 +52,7 @@ try {
     }
     requireAdmin();
     requireCsrf();
-    $data = requestData();
+    $data = $multipartPatch ? $_POST : requestData();
     $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if (!$id) {
         jsonResponse(['error' => 'A valid vehicle ID is required.'], 422);
@@ -55,9 +77,22 @@ try {
         || abs($andriSplit + $ovanSplit - 100) > 0.001) {
         jsonResponse(['error' => 'Enter a title and valid profit shares totaling 100%.'], 422);
     }
-    $stmt = $db->prepare('UPDATE vehicles SET title = ?, plate_or_notes = ?, andri_split = ?, ovan_split = ? WHERE id = ?');
-    $stmt->execute([$title, $notes, $andriSplit, $ovanSplit, $id]);
+    $photoPath = $multipartPatch ? saveVehiclePhotoUpload($_FILES['photo'] ?? null) : null;
+    if ($photoPath !== null) {
+        $uploadedPhotoPath = $photoPath;
+        $stmt = $db->prepare('UPDATE vehicles SET title = ?, plate_or_notes = ?, andri_split = ?, ovan_split = ?, photo_path = ? WHERE id = ?');
+        $stmt->execute([$title, $notes, $andriSplit, $ovanSplit, $photoPath, $id]);
+    } else {
+        $stmt = $db->prepare('UPDATE vehicles SET title = ?, plate_or_notes = ?, andri_split = ?, ovan_split = ? WHERE id = ?');
+        $stmt->execute([$title, $notes, $andriSplit, $ovanSplit, $id]);
+    }
     jsonResponse(['ok' => true]);
 } catch (Throwable $error) {
+    if (isset($uploadedPhotoPath) && is_string($uploadedPhotoPath)) {
+        $photoFile = dirname(__DIR__) . '/' . $uploadedPhotoPath;
+        if (is_file($photoFile)) {
+            unlink($photoFile);
+        }
+    }
     apiFailure($error);
 }

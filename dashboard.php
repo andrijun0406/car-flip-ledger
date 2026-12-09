@@ -15,7 +15,7 @@ $admin = $user['role'] === 'admin';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#101a22">
-    <title>Ledger · Car Flip Ledger</title>
+    <title data-i18n="dashboard_page_title">Ledger · Car Flip Ledger</title>
     <link rel="stylesheet" href="assets/css/app.css">
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="module" src="assets/js/entry.js"></script>
@@ -27,17 +27,18 @@ $admin = $user['role'] === 'admin';
             <a class="brand-lockup" href="dashboard.php" aria-label="Car Flip Ledger home">
                 <span class="brand-mark">CF</span><span>CAR FLIP<small>PARTNERSHIP LEDGER</small></span>
             </a>
-            <div class="side-label">WORKSPACE</div>
+            <div class="side-label" data-i18n="workspace">WORKSPACE</div>
             <nav class="side-nav" aria-label="Main navigation">
-                <a class="nav-link active" href="#overview"><span>◫</span> Overview</a>
-                <a class="nav-link" href="#add-entry"><span>＋</span> Add transaction</a>
-                <a class="nav-link" href="#inventory"><span>▤</span> Vehicles <span class="nav-count" id="navStockCount">—</span></a>
-                <?php if ($admin): ?><a class="nav-link" href="#reports"><span>↗</span> Reports</a><?php endif; ?>
+                <a class="nav-link active" href="#overview"><span>◫</span><span data-i18n="overview">Overview</span></a>
+                <a class="nav-link" href="#add-entry"><span>＋</span><span data-i18n="add_transaction">Add transaction</span></a>
+                <a class="nav-link" href="#inventory"><span>▤</span><span data-i18n="vehicles">Vehicles</span> <span class="nav-count" id="navStockCount">—</span></a>
+                <?php if ($admin): ?><a class="nav-link" href="#reports"><span>↗</span><span data-i18n="reports">Reports</span></a><?php endif; ?>
             </nav>
+            <button class="language-toggle sidebar-language-toggle" type="button" data-language-toggle aria-label="Change language">EN | ID</button>
             <div class="sidebar-bottom">
-                <div class="side-label">SIGNED IN AS</div>
+                <div class="side-label" data-i18n="signed_in_as">SIGNED IN AS</div>
                 <div class="profile-chip"><span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span><strong><?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= $admin ? 'Administrator' : 'Partner' ?></small></span>
+                    <span><strong><?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?></strong><small data-i18n="<?= $admin ? 'administrator' : 'partner' ?>"><?= $admin ? 'Administrator' : 'Partner' ?></small></span>
                 </div>
             </div>
         </aside>
@@ -45,155 +46,166 @@ $admin = $user['role'] === 'admin';
         <main class="main-content" id="overview">
             <header class="topbar">
                 <div class="mobile-brand"><span class="brand-mark">CF</span><strong>CAR FLIP LEDGER</strong></div>
-                <div class="breadcrumb">Partnership <span>/</span> <strong>Overview</strong></div>
-                <div class="topbar-right"><span class="live-dot"></span> Ledger up to date <span class="topbar-date" id="todayLabel"></span>
-                    <button class="button button-quiet button-logout" id="logoutButton" type="button" aria-label="Sign out">Sign out <span aria-hidden="true">↗</span></button>
+                <div class="breadcrumb"><span data-i18n="partnership">Partnership</span> <span>/</span> <strong data-i18n="overview">Overview</strong></div>
+                <div class="topbar-right"><span class="live-dot"></span> <span data-i18n="ledger_up_to_date">Ledger up to date</span> <span class="topbar-date" id="todayLabel"></span>
+                    <button class="language-toggle topbar-language-toggle" type="button" data-language-toggle aria-label="Change language">EN | ID</button>
+                    <button class="button button-quiet button-logout" id="logoutButton" type="button" aria-label="Sign out" data-i18n-aria="sign_out"><span data-i18n="sign_out">Sign out</span> <span aria-hidden="true">↗</span></button>
                 </div>
             </header>
             <div class="page-content">
                 <section class="page-heading">
-                    <div><span class="eyebrow">YOUR PARTNERSHIP AT A GLANCE</span>
-                        <h1>Good to see you, <?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?>.</h1>
-                        <p class="muted">Track deals, keep the books clear, and see what’s next.</p></div>
-                    <a href="#add-entry" class="button button-primary"><span aria-hidden="true">＋</span> Add transaction</a>
+                    <div><span class="eyebrow" data-i18n="partnership_glance">YOUR PARTNERSHIP AT A GLANCE</span>
+                        <h1><span data-i18n="greeting">Good to see you,</span> <?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?>.</h1>
+                        <p class="muted" data-i18n="dashboard_intro">Track deals, keep the books clear, and see what’s next.</p></div>
+                    <a href="#add-entry" class="button button-primary"><span aria-hidden="true">＋</span> <span data-i18n="add_transaction">Add transaction</span></a>
                 </section>
 
-                <section class="overview-grid" aria-label="Business overview">
+                <section class="overview-grid" aria-label="Business overview" data-i18n-aria="business_overview">
                     <article class="metric-card">
-                        <div class="metric-label">UNSOLD INVENTORY <span class="metric-icon gold">▤</span></div>
+                        <div class="metric-label"><span data-i18n="unsold_inventory">UNSOLD INVENTORY</span> <span class="metric-icon gold">▤</span></div>
                         <div class="metric-value" id="overviewUnsoldCost">—</div>
-                        <div class="metric-foot"><span id="overviewUnsoldCount">—</span> vehicles currently in stock</div>
+                        <div class="metric-foot"><span id="overviewUnsoldCount">—</span> <span data-i18n="vehicles_in_stock">vehicles currently in stock</span></div>
                     </article>
                     <article class="metric-card">
-                        <div class="metric-label">SOLD VEHICLES <span class="metric-icon blue">↗</span></div>
+                        <div class="metric-label"><span data-i18n="sold_vehicles">SOLD VEHICLES</span> <span class="metric-icon blue">↗</span></div>
                         <div class="metric-value" id="overviewSoldCount">—</div>
-                        <div class="metric-foot">completed deals in the ledger</div>
+                        <div class="metric-foot" data-i18n="completed_deals">completed deals in the ledger</div>
                     </article>
                     <?php if ($admin): ?>
                     <article class="metric-card">
-                        <div class="metric-label">TOTAL REALIZED PROFIT <span class="metric-icon green">⌁</span></div>
+                        <div class="metric-label"><span data-i18n="total_realized_profit">TOTAL REALIZED PROFIT</span> <span class="metric-icon green">⌁</span></div>
                         <div class="metric-value" id="overviewProfit">—</div>
-                        <div class="metric-foot">across all sold vehicles</div>
+                        <div class="metric-foot" data-i18n="all_sold_vehicles">across all sold vehicles</div>
                     </article>
                     <article class="metric-card">
-                        <div class="metric-label">ANDRI’S EQUITY <span class="metric-icon purple">◈</span></div>
+                        <div class="metric-label"><span data-i18n="andri_equity">ANDRI’S EQUITY</span> <span class="metric-icon purple">◈</span></div>
                         <div class="metric-value" id="overviewEquity">—</div>
-                        <div class="metric-foot">net capital + profit share</div>
+                        <div class="metric-foot" data-i18n="net_capital_profit">net capital + profit share</div>
                     </article>
                     <?php endif; ?>
                 </section>
 
                 <section class="content-grid">
                     <article class="panel entry-panel" id="add-entry">
-                        <div class="panel-heading"><div><span class="eyebrow">QUICK ENTRY</span><h2>Add a transaction</h2></div><span class="panel-step">01 / ENTRY</span></div>
+                        <div class="panel-heading"><div><span class="eyebrow" data-i18n="quick_entry">QUICK ENTRY</span><h2 data-i18n="add_transaction">Add a transaction</h2></div><span class="panel-step" data-i18n="entry_step">01 / ENTRY</span></div>
                         <form id="transactionForm" class="entry-form">
                             <div class="form-grid">
                                 <div class="field field-span">
-                                    <label for="txType">Transaction type</label>
+                                    <label for="txType" data-i18n="transaction_type">Transaction type</label>
                                     <select id="txType" name="tx_type" required>
-                                        <option value="car_purchase">Car purchase</option>
-                                        <option value="car_expense">Repair / expense</option>
-                                        <option value="car_sale">Car sale</option>
-                                        <option value="capital_in">Capital injection</option>
-                                        <option value="capital_out">Capital withdrawal</option>
+                                        <option value="car_purchase" data-i18n="car_purchase">Car purchase</option>
+                                        <option value="car_expense" data-i18n="car_expense">Repair / expense</option>
+                                        <option value="car_sale" data-i18n="car_sale">Car sale</option>
+                                        <option value="capital_in" data-i18n="capital_in">Capital injection</option>
+                                        <option value="capital_out" data-i18n="capital_out">Capital withdrawal</option>
                                     </select>
                                 </div>
                                 <?php if (!$admin): ?>
                                 <div class="field field-span partner-split-context" id="partnerSplitContext">
-                                    <strong>Default profit split: Andri 50% / Ovan 50%</strong>
-                                    <small>Andri sets any vehicle-specific changes. The selected vehicle’s agreed split appears in the preview.</small>
+                                    <strong data-i18n="default_split">Default profit split: Andri 50% / Ovan 50%</strong>
+                                    <small data-i18n="split_partner_note">Andri sets any vehicle-specific changes. The selected vehicle’s agreed split appears in the preview.</small>
                                 </div>
                                 <?php endif; ?>
                                 <div class="field field-span vehicle-field" id="vehicleSelectField" hidden>
-                                    <label for="vehicleId">Unsold vehicle</label><select id="vehicleId" name="vehicle_id"></select>
+                                    <label for="vehicleId" data-i18n="unsold_vehicle">Unsold vehicle</label><select id="vehicleId" name="vehicle_id"></select>
                                 </div>
                                 <div class="field field-span expense-field" id="estimateField" hidden>
-                                    <label for="estimatedSale">Potential sale price <span class="optional">OPTIONAL · PREVIEW ONLY</span></label>
-                                    <div class="currency-input"><span>Rp</span><input id="estimatedSale" inputmode="numeric" autocomplete="off" placeholder="Enter to preview projected profit"><span class="currency-code">IDR</span></div>
+                                    <label for="estimatedSale"><span data-i18n="potential_sale_price">Potential sale price</span> <span class="optional" data-i18n="preview_only">OPTIONAL · PREVIEW ONLY</span></label>
+                                    <div class="currency-input"><span>Rp</span><input id="estimatedSale" inputmode="numeric" autocomplete="off" placeholder="Enter to preview projected profit" data-i18n-placeholder="estimate_placeholder"><span class="currency-code">IDR</span></div>
                                 </div>
                                 <div class="field field-span purchase-field" id="vehicleTitleField">
-                                    <label for="vehicleTitle">Vehicle name</label><input id="vehicleTitle" name="vehicle_title" maxlength="180" placeholder="e.g. Toyota Avanza 2017">
+                                    <label for="vehicleTitle" data-i18n="vehicle_name">Vehicle name</label><input id="vehicleTitle" name="vehicle_title" maxlength="180" placeholder="e.g. Toyota Avanza 2017" data-i18n-placeholder="vehicle_name_placeholder">
                                 </div>
                                 <div class="field purchase-field" id="plateField">
-                                    <label for="plateNotes">Plate / notes <span class="optional">OPTIONAL</span></label><input id="plateNotes" name="plate_or_notes" maxlength="180" placeholder="Plate or identifying notes">
+                                    <label for="plateNotes"><span data-i18n="plate_notes">Plate / notes</span> <span class="optional" data-i18n="optional">OPTIONAL</span></label><input id="plateNotes" name="plate_or_notes" maxlength="180" placeholder="Plate or identifying notes" data-i18n-placeholder="plate_notes_placeholder">
+                                </div>
+                                <div class="field field-span purchase-field" id="purchasePhotoField">
+                                    <label for="purchasePhoto" data-i18n="vehicle_photo">Vehicle photo</label>
+                                    <input id="purchasePhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+                                    <small class="field-note" data-i18n="photo_limit">Optional · JPEG, PNG, or WebP · max 5 MB</small>
+                                    <img id="purchasePhotoPreview" class="photo-preview" alt="Selected vehicle photo preview" hidden>
                                 </div>
                                 <?php if ($admin): ?>
                                 <div class="field purchase-field" id="splitField">
-                                    <label for="andriSplit">Andri profit share</label><div class="input-suffix"><input id="andriSplit" name="andri_split" type="number" min="0" max="100" step="0.01" value="50"><span>%</span></div>
+                                    <label for="andriSplit" data-i18n="andri_profit_share">Andri profit share</label><div class="input-suffix"><input id="andriSplit" name="andri_split" type="number" min="0" max="100" step="0.01" value="50"><span>%</span></div>
                                 </div>
                                 <?php endif; ?>
                                 <div class="field">
-                                    <label for="paidBy">Paid by</label>
+                                    <label for="paidBy" data-i18n="paid_by">Paid by</label>
                                     <select id="paidBy" name="paid_by">
-                                        <option value="andri">Andri</option><option value="ovan">Ovan</option><option value="pool">Business pool</option>
+                                        <option value="andri">Andri</option><option value="ovan">Ovan</option><option value="pool" data-i18n="business_pool">Business pool</option>
                                     </select>
-                                    <small class="field-note" id="paidByNote" hidden>Capital movements are attributed to Andri. Your previous payer choice returns when you switch back.</small>
+                                    <small class="field-note" id="paidByNote" data-i18n="capital_note" hidden>Capital movements are attributed to Andri. Your previous payer choice returns when you switch back.</small>
                                 </div>
                                 <div class="field">
-                                    <label for="txDate">Transaction date</label><input id="txDate" name="date" type="date" required>
+                                    <label for="txDate" data-i18n="transaction_date">Transaction date</label><input id="txDate" name="date" type="date" required>
                                 </div>
                                 <div class="field field-span">
-                                    <label for="amount">Amount <span class="optional">IDR</span></label>
+                                    <label for="amount"><span data-i18n="amount">Amount</span> <span class="optional">IDR</span></label>
                                     <div class="currency-input"><span>Rp</span><input id="amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="0" required><span class="currency-code">IDR</span></div>
                                 </div>
                                 <div class="field field-span">
-                                    <label for="description">Description <span class="optional">OPTIONAL</span></label><input id="description" name="description" maxlength="255" placeholder="Add a short note">
+                                    <label for="description"><span data-i18n="description">Description</span> <span class="optional" data-i18n="optional">OPTIONAL</span></label><input id="description" name="description" maxlength="255" placeholder="Add a short note" data-i18n-placeholder="description_placeholder">
                                 </div>
                             </div>
                             <div class="profit-preview" id="profitPreview" hidden></div>
-                            <button class="button button-primary button-wide" id="submitTransaction" type="submit">Save transaction <span aria-hidden="true">→</span></button>
+                            <button class="button button-primary button-wide" id="submitTransaction" type="submit"><span data-i18n="save_transaction">Save transaction</span> <span aria-hidden="true">→</span></button>
                             <p class="form-message" id="entryMessage" role="status" hidden></p>
                         </form>
                     </article>
 
                     <article class="panel stock-panel" id="inventory">
-                        <div class="panel-heading"><div><span class="eyebrow">CAPITAL AT WORK</span><h2>Unsold vehicles</h2></div><a class="text-link" href="<?= $admin ? '#reports' : '#inventory' ?>">View all <span>→</span></a></div>
-                        <p class="panel-intro">Your current stock and investment tied up in each deal.</p>
-                        <div class="stock-list" id="stockList"><div class="loading-state">Loading vehicles…</div></div>
+                        <div class="panel-heading"><div><span class="eyebrow" data-i18n="capital_at_work">CAPITAL AT WORK</span><h2 data-i18n="unsold_vehicles">Unsold vehicles</h2></div><a class="text-link" href="<?= $admin ? '#reports' : '#inventory' ?>"><span data-i18n="view_all">View all</span> <span>→</span></a></div>
+                        <p class="panel-intro" data-i18n="stock_intro">Your current stock and investment tied up in each deal.</p>
+                        <div class="stock-list" id="stockList"><div class="loading-state" data-i18n="loading_vehicles">Loading vehicles…</div></div>
                     </article>
                 </section>
 
                 <section class="panel ledger-panel">
-                    <div class="panel-heading ledger-heading"><div><span class="eyebrow">LATEST ACTIVITY</span><h2>Recent transactions</h2></div>
-                        <div class="inline-filters"><select id="recentTypeFilter" aria-label="Filter transaction type"><option value="">All activity</option><option value="car_purchase">Purchases</option><option value="car_expense">Expenses</option><option value="car_sale">Sales</option><option value="capital_in">Capital in</option><option value="capital_out">Capital out</option></select></div>
+                    <div class="panel-heading ledger-heading"><div><span class="eyebrow" data-i18n="latest_activity">LATEST ACTIVITY</span><h2 data-i18n="recent_transactions">Recent transactions</h2></div>
+                        <div class="inline-filters"><select id="recentTypeFilter" aria-label="Filter transaction type" data-i18n-aria="filter_transaction_type"><option value="" data-i18n="all_activity">All activity</option><option value="car_purchase" data-i18n="purchases">Purchases</option><option value="car_expense" data-i18n="expenses">Expenses</option><option value="car_sale" data-i18n="sales">Sales</option><option value="capital_in" data-i18n="capital_in_short">Capital in</option><option value="capital_out" data-i18n="capital_out_short">Capital out</option></select></div>
                     </div>
                     <div class="table-wrap">
-                        <table><thead><tr><th>TRANSACTION</th><th>VEHICLE</th><th>PAID BY</th><th>DATE</th><th class="align-right">AMOUNT</th><?php if ($admin): ?><th></th><?php endif; ?></tr></thead>
-                            <tbody id="recentTransactions"><tr><td class="empty-cell" colspan="<?= $admin ? 6 : 5 ?>">Loading transactions…</td></tr></tbody>
+                        <table><thead><tr><th data-i18n="transaction_type">TRANSACTION</th><th data-i18n="vehicle">VEHICLE</th><th data-i18n="paid_by">PAID BY</th><th data-i18n="date">DATE</th><th class="align-right" data-i18n="amount">AMOUNT</th><?php if ($admin): ?><th></th><?php endif; ?></tr></thead>
+                            <tbody id="recentTransactions"><tr><td class="empty-cell" colspan="<?= $admin ? 6 : 5 ?>" data-i18n="loading_transactions">Loading transactions…</td></tr></tbody>
                         </table>
                     </div>
                 </section>
 
                 <?php if ($admin): ?>
                 <section class="reports-section" id="reports">
-                    <div class="section-title"><div><span class="eyebrow">FINANCIAL OVERVIEW</span><h2>Reports &amp; performance</h2><p class="muted">Profitability, partner balances and your complete vehicle ledger.</p></div>
-                        <div class="export-actions"><button class="button button-secondary" id="exportTransactions">↓ Export transactions</button><button class="button button-secondary" id="exportVehicles">↓ Export vehicles</button></div>
+                    <div class="section-title"><div><span class="eyebrow" data-i18n="financial_overview">FINANCIAL OVERVIEW</span><h2 data-i18n="reports_performance">Reports &amp; performance</h2><p class="muted" data-i18n="reports_intro">Profitability, partner balances and your complete vehicle ledger.</p></div>
+                        <div class="export-actions"><button class="button button-secondary" id="exportTransactions" data-i18n="export_transactions">↓ Export transactions</button><button class="button button-secondary" id="exportVehicles" data-i18n="export_vehicles">↓ Export vehicles</button></div>
                     </div>
                     <div class="report-kpis">
-                        <article class="report-kpi"><span>ANDRI · NET CAPITAL</span><strong id="reportCapital">—</strong><small>injections less withdrawals</small></article>
-                        <article class="report-kpi"><span>ANDRI · PROFIT SHARE</span><strong id="reportAndriProfit">—</strong><small>from completed vehicle sales</small></article>
-                        <article class="report-kpi"><span>OVAN · PROFIT SHARE</span><strong id="reportOvanProfit">—</strong><small>from completed vehicle sales</small></article>
-                        <article class="report-kpi"><span>UNSOLD · ANDRI FUNDED</span><strong id="reportAndriInventory">—</strong><small>capital invested in current stock</small></article>
+                        <article class="report-kpi"><span data-i18n="andri_net_capital">ANDRI · NET CAPITAL</span><strong id="reportCapital">—</strong><small data-i18n="injections_withdrawals">injections less withdrawals</small></article>
+                        <article class="report-kpi"><span data-i18n="andri_profit_share">ANDRI · PROFIT SHARE</span><strong id="reportAndriProfit">—</strong><small data-i18n="sales_profit_share">from completed vehicle sales</small></article>
+                        <article class="report-kpi"><span data-i18n="ovan_profit_share">OVAN · PROFIT SHARE</span><strong id="reportOvanProfit">—</strong><small data-i18n="sales_profit_share">from completed vehicle sales</small></article>
+                        <article class="report-kpi"><span data-i18n="unsold_andri_funded">UNSOLD · ANDRI FUNDED</span><strong id="reportAndriInventory">—</strong><small data-i18n="capital_current_stock">capital invested in current stock</small></article>
                     </div>
-                    <article class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">DEAL PERFORMANCE</span><h2>Profit split by vehicle</h2></div><span class="chart-legend"><i></i> Andri <i class="legend-ovan"></i> Ovan</span></div><div class="chart-wrap"><canvas id="profitChart" aria-label="Profit shares by sold vehicle"></canvas></div></article>
+                    <article class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="deal_performance">DEAL PERFORMANCE</span><h2 data-i18n="profit_split_by_vehicle">Profit split by vehicle</h2></div><span class="chart-legend"><i></i> Andri <i class="legend-ovan"></i> Ovan</span></div><div class="chart-wrap"><canvas id="profitChart" aria-label="Profit shares by sold vehicle" data-i18n-aria="profit_chart_alt"></canvas></div></article>
                     <article class="panel report-table-panel">
-                        <div class="panel-heading"><div><span class="eyebrow">VEHICLE PERFORMANCE</span><h2>Vehicle profit &amp; loss</h2></div>
-                            <div class="inline-filters"><input type="search" id="vehicleSearch" placeholder="Search vehicles…" aria-label="Search vehicles"><select id="vehicleStatus"><option value="all">All vehicles</option><option value="sold">Sold</option><option value="unsold">Unsold</option></select></div>
+                        <div class="panel-heading"><div><span class="eyebrow" data-i18n="vehicle_performance">VEHICLE PERFORMANCE</span><h2 data-i18n="vehicle_profit_loss">Vehicle profit &amp; loss</h2></div>
+                            <div class="inline-filters"><input type="search" id="vehicleSearch" placeholder="Search vehicles…" aria-label="Search vehicles" data-i18n-placeholder="search_vehicles" data-i18n-aria="search_vehicles"><select id="vehicleStatus"><option value="all" data-i18n="all_vehicles">All vehicles</option><option value="sold" data-i18n="sold">Sold</option><option value="unsold" data-i18n="in_stock">Unsold</option></select></div>
                         </div>
-                        <div class="table-wrap"><table><thead><tr><th>VEHICLE</th><th>STATUS</th><th class="align-right">COST</th><th class="align-right">REVENUE</th><th class="align-right">NET PROFIT</th><th class="align-right">ROI</th><th>SPLIT</th><th></th></tr></thead><tbody id="vehicleReportRows"><tr><td colspan="8" class="empty-cell">Loading report…</td></tr></tbody></table></div>
+                        <div class="table-wrap"><table><thead><tr><th data-i18n="vehicle">VEHICLE</th><th data-i18n="status">STATUS</th><th class="align-right" data-i18n="cost">COST</th><th class="align-right" data-i18n="revenue">REVENUE</th><th class="align-right" data-i18n="net_profit_header">NET PROFIT</th><th class="align-right" data-i18n="roi">ROI</th><th data-i18n="split">SPLIT</th><th></th></tr></thead><tbody id="vehicleReportRows"><tr><td colspan="8" class="empty-cell" data-i18n="loading_report">Loading report…</td></tr></tbody></table></div>
                     </article>
                     <article class="panel report-table-panel">
-                        <div class="panel-heading"><div><span class="eyebrow">FULL LEDGER</span><h2>Transaction log</h2></div>
-                            <div class="inline-filters"><input type="search" id="ledgerSearch" placeholder="Search ledger…" aria-label="Search transaction ledger"><select id="ledgerType"><option value="">All types</option><option value="car_purchase">Purchases</option><option value="car_expense">Expenses</option><option value="car_sale">Sales</option><option value="capital_in">Capital in</option><option value="capital_out">Capital out</option></select></div>
+                        <div class="panel-heading"><div><span class="eyebrow" data-i18n="full_ledger">FULL LEDGER</span><h2 data-i18n="transaction_log">Transaction log</h2></div>
+                            <div class="inline-filters"><input type="search" id="ledgerSearch" placeholder="Search ledger…" aria-label="Search transaction ledger" data-i18n-placeholder="search_ledger" data-i18n-aria="search_ledger"><select id="ledgerType"><option value="" data-i18n="all_types">All types</option><option value="car_purchase" data-i18n="purchases">Purchases</option><option value="car_expense" data-i18n="expenses">Expenses</option><option value="car_sale" data-i18n="sales">Sales</option><option value="capital_in" data-i18n="capital_in_short">Capital in</option><option value="capital_out" data-i18n="capital_out_short">Capital out</option></select></div>
                         </div>
-                        <div class="table-wrap"><table><thead><tr><th>DATE</th><th>TYPE</th><th>VEHICLE / NOTE</th><th>PAID BY</th><th class="align-right">AMOUNT</th><th>ENTERED BY</th><th></th></tr></thead><tbody id="reportTransactionRows"><tr><td colspan="7" class="empty-cell">Loading transactions…</td></tr></tbody></table></div>
+                        <div class="table-wrap"><table><thead><tr><th data-i18n="date">DATE</th><th data-i18n="type">TYPE</th><th data-i18n="vehicle_note">VEHICLE / NOTE</th><th data-i18n="paid_by">PAID BY</th><th class="align-right" data-i18n="amount">AMOUNT</th><th data-i18n="entered_by">ENTERED BY</th><th></th></tr></thead><tbody id="reportTransactionRows"><tr><td colspan="7" class="empty-cell" data-i18n="loading_transactions">Loading transactions…</td></tr></tbody></table></div>
                     </article>
                 </section>
                 <?php endif; ?>
-                <footer class="app-footer">CAR FLIP LEDGER <span>·</span> Partnership workspace</footer>
+                <footer class="app-footer">CAR FLIP LEDGER <span>·</span> <span data-i18n="partnership_workspace">Partnership workspace</span></footer>
             </div>
         </main>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="vehicle-modal" id="vehicleModal" aria-labelledby="vehicleModalTitle">
+        <button class="modal-close" id="closeVehicleModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
+        <div id="vehicleModalContent"></div>
+    </dialog>
 </body>
 </html>

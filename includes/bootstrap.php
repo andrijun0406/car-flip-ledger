@@ -98,6 +98,45 @@ function textValue(mixed $value, string $field, int $maxLength, bool $required =
     return $value;
 }
 
+function saveVehiclePhotoUpload(?array $file): ?string
+{
+    if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if (!isset($file['error'], $file['tmp_name'], $file['size'])
+        || $file['error'] !== UPLOAD_ERR_OK
+        || !is_uploaded_file($file['tmp_name'])) {
+        jsonResponse(['error' => 'The vehicle photo upload could not be read.'], 422);
+    }
+    $actualSize = filesize($file['tmp_name']);
+    if (!is_int($actualSize) || $actualSize < 1 || $actualSize > 5 * 1024 * 1024
+        || (int)$file['size'] < 1 || (int)$file['size'] > 5 * 1024 * 1024) {
+        jsonResponse(['error' => 'Vehicle photos must be no larger than 5 MB.'], 422);
+    }
+
+    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $fileInfo->file($file['tmp_name']);
+    $image = @getimagesize($file['tmp_name']);
+    $extensions = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+    if (!is_string($mime) || !isset($extensions[$mime]) || !$image || ($image['mime'] ?? '') !== $mime) {
+        jsonResponse(['error' => 'Choose a valid JPEG, PNG, or WebP image.'], 422);
+    }
+
+    $directory = dirname(__DIR__) . '/uploads/vehicles';
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+        jsonResponse(['error' => 'The vehicle photo directory is unavailable.'], 500);
+    }
+    $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+    if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $filename)) {
+        jsonResponse(['error' => 'The vehicle photo could not be saved.'], 500);
+    }
+    return 'uploads/vehicles/' . $filename;
+}
+
 function validDate(mixed $value, string $field): string
 {
     if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {

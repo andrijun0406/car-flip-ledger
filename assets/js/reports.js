@@ -1,5 +1,6 @@
 import { api, escapeHTML, formatDate, formatIDR, notify, transactionLabel } from './api.js';
 import { bindTransactionActions, bindVehicleActions } from './row-actions.js';
+import { t } from './i18n.js';
 
 let reportData = null;
 let profitChart = null;
@@ -25,19 +26,19 @@ function renderVehicleRows() {
     });
     const body = document.querySelector('#vehicleReportRows');
     if (!items.length) {
-        body.innerHTML = '<tr><td class="empty-cell" colspan="8">No vehicles match your search.</td></tr>';
+        body.innerHTML = `<tr><td class="empty-cell" colspan="8">${t('no_vehicles_search')}</td></tr>`;
         return;
     }
     body.innerHTML = items.map((vehicle) => `
         <tr>
             <td class="vehicle-cell">${escapeHTML(vehicle.title)}${vehicle.plate_or_notes ? `<small>${escapeHTML(vehicle.plate_or_notes)}</small>` : ''}</td>
-            <td><span class="status-pill status-${vehicle.status}">${vehicle.status === 'sold' ? 'Sold' : 'In stock'}</span></td>
+            <td><span class="status-pill status-${vehicle.status}">${vehicle.status === 'sold' ? t('sold') : t('in_stock')}</span></td>
             <td class="align-right amount-cell">${formatIDR(vehicle.total_cost)}</td>
             <td class="align-right amount-cell">${vehicle.status === 'sold' ? formatIDR(vehicle.revenue) : '—'}</td>
             <td class="align-right amount-cell ${Number(vehicle.net_profit) < 0 ? 'negative' : 'positive'}">${vehicle.status === 'sold' ? formatIDR(vehicle.net_profit) : '—'}</td>
             <td class="align-right">${vehicle.status === 'sold' ? `${Number(vehicle.roi_percent).toLocaleString('id-ID')}%` : '—'}</td>
             <td class="split-cell">A ${Number(vehicle.andri_split)}% <i>·</i> O ${Number(vehicle.ovan_split)}%</td>
-            <td><button class="text-action" type="button" data-edit-vehicle="${vehicle.id}">Edit</button></td>
+            <td><button class="text-action" type="button" data-edit-vehicle="${vehicle.id}">${t('edit')}</button></td>
         </tr>`).join('');
 }
 
@@ -52,7 +53,7 @@ function renderTransactionRows() {
     });
     const body = document.querySelector('#reportTransactionRows');
     if (!items.length) {
-        body.innerHTML = '<tr><td class="empty-cell" colspan="7">No transactions match your search.</td></tr>';
+        body.innerHTML = `<tr><td class="empty-cell" colspan="7">${t('no_transactions_search')}</td></tr>`;
         return;
     }
     body.innerHTML = items.map((item) => `
@@ -60,10 +61,10 @@ function renderTransactionRows() {
             <td class="date-cell">${formatDate(transactionDate(item))}</td>
             <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionLabel(item.tx_type))}</span></td>
             <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.vehicle_title && item.description ? `<small>${escapeHTML(item.description)}</small>` : ''}</td>
-            <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? 'Business pool' : item.paid_by)}</span></td>
+            <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)}</span></td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
             <td>${escapeHTML(item.created_by || '—')}</td>
-            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">Edit</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">Delete</button></div></td>
+            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>
         </tr>`).join('');
 }
 
@@ -75,7 +76,7 @@ function renderChart() {
     if (!window.Chart) {
         if (document.readyState === 'complete') {
             if (!chartFallbackShown) {
-                chartWrap.innerHTML = '<p class="empty-cell">The profit chart could not be loaded. Check your connection and refresh.</p>';
+                chartWrap.innerHTML = `<p class="empty-cell">${t('chart_load_error')}</p>`;
                 chartFallbackShown = true;
             }
             return;
@@ -157,4 +158,9 @@ document.querySelector('#exportVehicles').addEventListener('click', () => {
 bindVehicleActions(document.querySelector('#vehicleReportRows'), (id) => reportData?.vehicles.find((vehicle) => Number(vehicle.id) === id));
 bindTransactionActions(document.querySelector('#reportTransactionRows'));
 document.addEventListener('ledger:refresh', loadReports);
+document.addEventListener('cfl:languagechange', () => {
+    renderVehicleRows();
+    renderTransactionRows();
+    renderChart();
+});
 loadReports();

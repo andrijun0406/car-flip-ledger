@@ -28,6 +28,7 @@ CREATE TABLE vehicles (
     status ENUM('unsold', 'sold') NOT NULL DEFAULT 'unsold',
     andri_split DECIMAL(5,2) NOT NULL DEFAULT 50.00,
     ovan_split DECIMAL(5,2) NOT NULL DEFAULT 50.00,
+    photo_path VARCHAR(255) NULL DEFAULT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_vehicle_split CHECK (andri_split >= 0 AND andri_split <= 100 AND ovan_split >= 0 AND ovan_split <= 100 AND andri_split + ovan_split = 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

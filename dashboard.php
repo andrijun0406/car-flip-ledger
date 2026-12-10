@@ -50,6 +50,7 @@ $admin = $user['role'] === 'admin';
                 <div class="breadcrumb"><span data-i18n="partnership">Partnership</span> <span>/</span> <strong data-i18n="overview">Overview</strong></div>
                 <div class="topbar-right"><span class="live-dot"></span> <span data-i18n="ledger_up_to_date">Ledger up to date</span> <span class="topbar-date" id="todayLabel"></span>
                     <button class="language-toggle topbar-language-toggle" type="button" data-language-toggle aria-label="Change language">EN | ID</button>
+                    <button class="help-trigger" type="button" data-open-help aria-label="Help" data-i18n-aria="help"><span aria-hidden="true">?</span><span data-i18n="help">Help</span></button>
                     <button class="profile-topbar profile-trigger" type="button" data-open-profile aria-label="Profile" data-i18n-aria="profile"><span class="avatar" id="topbarAvatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span><span data-i18n="profile">Profile</span></button>
                     <button class="button button-quiet button-logout" id="logoutButton" type="button" aria-label="Sign out" data-i18n-aria="sign_out"><span data-i18n="sign_out">Sign out</span> <span aria-hidden="true">↗</span></button>
                 </div>
@@ -299,6 +300,58 @@ $admin = $user['role'] === 'admin';
                 <p class="profile-message" id="passwordMessage" role="status" hidden></p>
                 <button class="button button-secondary" type="submit" data-i18n="update_password">Update password</button>
             </form>
+        </div>
+    </dialog>
+    <dialog class="help-modal" id="helpModal" aria-labelledby="helpTitle">
+        <button class="modal-close help-modal-close" id="closeHelpModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
+        <div class="help-dialog-body">
+            <span class="eyebrow" data-i18n="help_eyebrow">LEDGER GUIDE</span>
+            <h2 id="helpTitle" data-i18n="help_title">Help &amp; guide</h2>
+            <p class="muted help-intro" data-i18n="help_intro">Choose a topic for practical guidance on using the partnership ledger.</p>
+            <div class="help-tabs" role="tablist" aria-label="Help topics" data-i18n-aria="help_topics">
+                <button class="help-tab active" id="helpTabOverview" type="button" role="tab" aria-selected="true" aria-controls="helpPanelOverview" data-help-tab="overview" data-i18n="help_tab_overview">Overview / General</button>
+                <button class="help-tab" id="helpTabDealer" type="button" role="tab" aria-selected="false" aria-controls="helpPanelDealer" data-help-tab="dealer" data-i18n="help_tab_dealer">Dealer-Partner · Ovan</button>
+                <button class="help-tab" id="helpTabInvestor" type="button" role="tab" aria-selected="false" aria-controls="helpPanelInvestor" data-help-tab="investor" data-i18n="help_tab_investor">Investor · Andri</button>
+                <button class="help-tab" id="helpTabProfile" type="button" role="tab" aria-selected="false" aria-controls="helpPanelProfile" data-help-tab="profile" data-i18n="help_tab_profile">Profile</button>
+            </div>
+            <section class="help-panel" id="helpPanelOverview" role="tabpanel" aria-labelledby="helpTabOverview" data-help-panel="overview">
+                <h3 data-i18n="help_overview_heading">How the ledger works</h3>
+                <ul>
+                    <li data-i18n="help_overview_1">Each car's purchase, expenses, and sale are recorded as dated transactions linked to that car.</li>
+                    <li data-i18n="help_overview_2">Vehicle cost is purchase plus expenses; sale proceeds minus total cost determine profit and the agreed split.</li>
+                    <li data-i18n="help_overview_3">Use a valid YYYY-MM-DD date when entering or correcting a backdated transaction. Totals and sold status follow the transaction history.</li>
+                    <li data-i18n="help_overview_4">Your EN / ID choice applies immediately and is saved for your next visit.</li>
+                </ul>
+            </section>
+            <section class="help-panel" id="helpPanelDealer" role="tabpanel" aria-labelledby="helpTabDealer" data-help-panel="dealer" hidden>
+                <h3 data-i18n="help_dealer_heading">Dealer-Partner · Ovan</h3>
+                <ul>
+                    <li data-i18n="help_dealer_1">Record a car purchase to create its vehicle card. Add a photo if available; otherwise the standard placeholder is used.</li>
+                    <li data-i18n="help_dealer_2">Open a vehicle card to add or update year, model, plate_no, color, no_rangka, no_mesin, pajak_status, stnk_status, and bpkb_status.</li>
+                    <li data-i18n="help_dealer_3">Vehicle specifications are optional and can be saved incrementally as paperwork or inspection details arrive.</li>
+                    <li data-i18n="help_dealer_4">Add purchases, expenses, or sales from a car's detail view. Set the payer, expense category, notes, and transaction date; backdating uses YYYY-MM-DD.</li>
+                    <li data-i18n="help_dealer_5">Use Edit in the car history, recent transactions, or report ledger to correct type, category, amount, payer, date, and notes together. A car-linked edit opens that car's detail view.</li>
+                    <li data-i18n="help_dealer_6">Dealer-Partner reports cover operational transactions, unsold stock and invested cost, per-car expense categories, sold deals, and Ovan's profit share.</li>
+                </ul>
+            </section>
+            <section class="help-panel" id="helpPanelInvestor" role="tabpanel" aria-labelledby="helpTabInvestor" data-help-panel="investor" hidden>
+                <h3 data-i18n="help_investor_heading">Investor · Andri</h3>
+                <ul>
+                    <li data-i18n="help_investor_1">All Dealer-Partner vehicle and transaction workflows are available, plus capital-in and capital-out entries attributed to Andri.</li>
+                    <li data-i18n="help_investor_2">Correct or remove vehicle transactions from their car history or the ledger. Capital entries can be edited in the transaction editor; each save recalculates affected dates, status, totals, and profit split.</li>
+                    <li data-i18n="help_investor_3">Investor reporting includes net capital, realized profit, Andri's equity, profit shares, and CSV exports.</li>
+                    <li data-i18n="help_investor_4">Use the report view switcher to move between Investor view and Dealer-Partner view without changing the underlying ledger.</li>
+                </ul>
+            </section>
+            <section class="help-panel" id="helpPanelProfile" role="tabpanel" aria-labelledby="helpTabProfile" data-help-panel="profile" hidden>
+                <h3 data-i18n="help_profile_heading">Profile settings</h3>
+                <ul>
+                    <li data-i18n="help_profile_1">Open Profile from the top bar or your signed-in account in the sidebar.</li>
+                    <li data-i18n="help_profile_2">Upload or replace your avatar with a JPEG, PNG, or WebP image up to 5 MB.</li>
+                    <li data-i18n="help_profile_3">Change your password by entering your current password, a new password of at least 8 characters, and its confirmation.</li>
+                    <li data-i18n="help_profile_4">Save your bank name, account number, and account holder name in your profile settings.</li>
+                </ul>
+            </section>
         </div>
     </dialog>
 </body>

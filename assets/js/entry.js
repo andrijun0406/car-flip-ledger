@@ -588,6 +588,49 @@ document.querySelector('#transactionEditModal').addEventListener('close', () => 
     if (activeTransactionEdit && !activeTransactionEdit.vehicle_id) activeTransactionEdit = null;
 });
 
+function setHelpTab(topic) {
+    document.querySelectorAll('[data-help-tab]').forEach((tab) => {
+        const selected = tab.dataset.helpTab === topic;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+    });
+    document.querySelectorAll('[data-help-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.helpPanel !== topic;
+    });
+}
+
+document.querySelectorAll('[data-open-help]').forEach((button) => {
+    button.addEventListener('click', () => {
+        setHelpTab('overview');
+        const helpModal = document.querySelector('#helpModal');
+        if (!helpModal.open) helpModal.showModal();
+    });
+});
+const helpTabs = [...document.querySelectorAll('[data-help-tab]')];
+helpTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => setHelpTab(tab.dataset.helpTab));
+    tab.addEventListener('keydown', (event) => {
+        const nextIndex = event.key === 'ArrowRight'
+            ? (index + 1) % helpTabs.length
+            : event.key === 'ArrowLeft'
+                ? (index - 1 + helpTabs.length) % helpTabs.length
+                : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                        ? helpTabs.length - 1
+                        : -1;
+        if (nextIndex < 0) return;
+        event.preventDefault();
+        const nextTab = helpTabs[nextIndex];
+        setHelpTab(nextTab.dataset.helpTab);
+        nextTab.focus();
+    });
+});
+document.querySelector('#closeHelpModal').addEventListener('click', () => {
+    document.querySelector('#helpModal').close();
+});
+
 document.querySelector('#vehicleModalContent').addEventListener('click', async (event) => {
     const button = event.target instanceof Element ? event.target.closest('[data-delete-vehicle]') : null;
     if (!button || !window.confirm(t('delete_vehicle_confirm'))) return;

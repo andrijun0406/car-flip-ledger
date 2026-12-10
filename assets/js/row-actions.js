@@ -25,6 +25,21 @@ export function bindTransactionActions(container) {
 
         try {
             if (button.matches('[data-edit-transaction]')) {
+                let txType = button.dataset.txType;
+                const transactionTypes = ['car_purchase', 'car_expense', 'car_sale'];
+                if (!['capital_in', 'capital_out'].includes(txType)) {
+                    const input = window.prompt(
+                        `${t('transaction_type_prompt')} (car_purchase, car_expense, car_sale):`,
+                        txType,
+                    );
+                    if (input === null) return;
+                    txType = input.trim().toLowerCase();
+                    if (!transactionTypes.includes(txType)) {
+                        notify(t('transaction_type_invalid'), true);
+                        return;
+                    }
+                }
+
                 const amount = window.prompt(t('amount_prompt'), button.dataset.amount);
                 if (amount === null) return;
                 const validAmount = positiveAmount(amount);
@@ -45,8 +60,10 @@ export function bindTransactionActions(container) {
                     }
                 }
 
-                let costCategory = button.dataset.costCategory || 'other';
-                if (button.dataset.txType === 'car_expense') {
+                let costCategory = button.dataset.txType === 'car_expense'
+                    ? button.dataset.costCategory || 'repair'
+                    : 'repair';
+                if (txType === 'car_expense') {
                     const input = window.prompt(
                         `${t('expense_category_prompt')} (repair, pajak, denda, mediator_fee, other):`,
                         costCategory,
@@ -67,6 +84,7 @@ export function bindTransactionActions(container) {
                     method: 'PATCH',
                     body: JSON.stringify({
                         id: Number(button.dataset.editTransaction),
+                        tx_type: txType,
                         amount: validAmount,
                         paid_by: paidBy,
                         description,

@@ -1,6 +1,6 @@
 # Car Flip Ledger
 
-A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership. Ovan can add purchases, expenses, sales, and capital movements; Andri can also edit or delete historical transactions, change vehicle profit splits, and review or export financial reports.
+A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership. Dealer-partners manage vehicles and their purchase, expense, and sale history; investors additionally manage capital movements, profit splits, and investor reporting and exports.
 
 ## Requirements
 
@@ -26,6 +26,16 @@ For an existing installation, do not re-import `database.sql` because it recreat
 
 ```sql
 ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
+ALTER TABLE vehicles
+    ADD COLUMN vehicle_year SMALLINT UNSIGNED NULL DEFAULT NULL AFTER title,
+    ADD COLUMN model VARCHAR(120) NOT NULL DEFAULT '' AFTER vehicle_year,
+    ADD COLUMN plate_no VARCHAR(40) NOT NULL DEFAULT '' AFTER plate_or_notes,
+    ADD COLUMN color VARCHAR(60) NOT NULL DEFAULT '' AFTER plate_no,
+    ADD COLUMN no_rangka VARCHAR(100) NOT NULL DEFAULT '' AFTER color,
+    ADD COLUMN no_mesin VARCHAR(100) NOT NULL DEFAULT '' AFTER no_rangka,
+    ADD COLUMN pajak_status VARCHAR(60) NOT NULL DEFAULT '' AFTER no_mesin,
+    ADD COLUMN stnk_status VARCHAR(60) NOT NULL DEFAULT '' AFTER pajak_status,
+    ADD COLUMN bpkb_status VARCHAR(60) NOT NULL DEFAULT '' AFTER stnk_status;
 ALTER TABLE transactions ADD COLUMN cost_category VARCHAR(32) NOT NULL DEFAULT 'other' AFTER tx_type;
 UPDATE transactions SET cost_category = 'purchase' WHERE tx_type = 'car_purchase';
 ALTER TABLE users
@@ -50,8 +60,8 @@ Change both passwords before deploying this application or entering live data. T
 
 ## Roles and accounting
 
-- Both roles can record new transactions. Only administrators can edit/delete transaction history or change vehicle profit splits. Each user can manage their own profile photo, bank details, and password.
-- A purchase creates its vehicle and purchase transaction together. Expenses and sales are limited to unsold vehicles. Recording a sale marks its vehicle sold; deleting the sale restores it to unsold.
+- Dealer-partners can create, edit, and delete vehicles and vehicle transactions, including backdated dates and expense categories. Investors have the same capabilities plus capital-in/out management, profit-split editing, investor reporting, and CSV exports. Each user can manage their own profile photo, bank details, and password.
+- A purchase creates its vehicle and purchase transaction together. Recording a sale marks its vehicle sold; changing or deleting sale history re-synchronizes its status and dates from the ledger.
 - Vehicle cost includes purchase and categorized expense transactions; categories do not change the accounting totals. Net profit is sale proceeds less cost. Shares use the vehicle’s Andri/Ovan percentages.
 - Capital movements are recorded against Andri. The report shows Andri’s net capital plus realized profit share as equity, and unsold vehicle funding grouped by Andri, Ovan, and the business pool.
 - The seed follows the `Sep - Oct 2026` workbook sheet. That sheet leaves the Sigra 2016 sale date blank, so its prior estimated date (`2025-05-18`) is retained.

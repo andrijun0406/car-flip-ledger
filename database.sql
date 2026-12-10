@@ -1,5 +1,15 @@
 -- Existing databases: back up first, then run this once instead of re-importing this reset/seed script:
 -- ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
+-- ALTER TABLE vehicles
+--     ADD COLUMN vehicle_year SMALLINT UNSIGNED NULL DEFAULT NULL AFTER title,
+--     ADD COLUMN model VARCHAR(120) NOT NULL DEFAULT '' AFTER vehicle_year,
+--     ADD COLUMN plate_no VARCHAR(40) NOT NULL DEFAULT '' AFTER plate_or_notes,
+--     ADD COLUMN color VARCHAR(60) NOT NULL DEFAULT '' AFTER plate_no,
+--     ADD COLUMN no_rangka VARCHAR(100) NOT NULL DEFAULT '' AFTER color,
+--     ADD COLUMN no_mesin VARCHAR(100) NOT NULL DEFAULT '' AFTER no_rangka,
+--     ADD COLUMN pajak_status VARCHAR(60) NOT NULL DEFAULT '' AFTER no_mesin,
+--     ADD COLUMN stnk_status VARCHAR(60) NOT NULL DEFAULT '' AFTER pajak_status,
+--     ADD COLUMN bpkb_status VARCHAR(60) NOT NULL DEFAULT '' AFTER stnk_status;
 -- ALTER TABLE transactions ADD COLUMN cost_category VARCHAR(32) NOT NULL DEFAULT 'other' AFTER tx_type;
 -- UPDATE transactions SET cost_category = 'purchase' WHERE tx_type = 'car_purchase';
 -- ALTER TABLE users
@@ -35,7 +45,16 @@ CREATE TABLE users (
 CREATE TABLE vehicles (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(180) NOT NULL,
+    vehicle_year SMALLINT UNSIGNED NULL DEFAULT NULL,
+    model VARCHAR(120) NOT NULL DEFAULT '',
     plate_or_notes VARCHAR(180) NOT NULL DEFAULT '',
+    plate_no VARCHAR(40) NOT NULL DEFAULT '',
+    color VARCHAR(60) NOT NULL DEFAULT '',
+    no_rangka VARCHAR(100) NOT NULL DEFAULT '',
+    no_mesin VARCHAR(100) NOT NULL DEFAULT '',
+    pajak_status VARCHAR(60) NOT NULL DEFAULT '',
+    stnk_status VARCHAR(60) NOT NULL DEFAULT '',
+    bpkb_status VARCHAR(60) NOT NULL DEFAULT '',
     purchase_date DATE DEFAULT NULL,
     sold_date DATE DEFAULT NULL,
     status ENUM('unsold', 'sold') NOT NULL DEFAULT 'unsold',

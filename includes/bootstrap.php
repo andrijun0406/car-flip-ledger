@@ -49,6 +49,30 @@ function requireAdmin(): array
     return $user;
 }
 
+function isAdminUser(array $user): bool
+{
+    return ($user['role'] ?? '') === 'admin';
+}
+
+function requireDealerPartner(): array
+{
+    $user = requireUser();
+    if (!in_array($user['role'] ?? '', ['admin', 'partner'], true)) {
+        jsonResponse(['error' => 'Dealer-partner access is required.'], 403);
+    }
+    return $user;
+}
+
+function requireTransactionAccess(array $user, string $transactionType): void
+{
+    if (isAdminUser($user)) {
+        return;
+    }
+    if (($user['role'] ?? '') !== 'partner' || !in_array($transactionType, ['car_purchase', 'car_expense', 'car_sale'], true)) {
+        jsonResponse(['error' => 'This transaction is not available to dealer-partners.'], 403);
+    }
+}
+
 function requireCsrf(): void
 {
     $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
@@ -81,6 +105,21 @@ function positiveAmount(mixed $value): int
         jsonResponse(['error' => 'Amount must be a positive whole number of Rupiah.'], 422);
     }
     return (int)$value;
+}
+
+function vehicleYearValue(mixed $value): ?int
+{
+    if ($value === null || $value === '') {
+        return null;
+    }
+    if (!(is_int($value) || (is_string($value) && ctype_digit($value)))) {
+        jsonResponse(['error' => 'Vehicle year must be a whole number from 1 to 65535.'], 422);
+    }
+    $year = (int)$value;
+    if ($year < 1 || $year > 65535) {
+        jsonResponse(['error' => 'Vehicle year must be a whole number from 1 to 65535.'], 422);
+    }
+    return $year;
 }
 
 function textValue(mixed $value, string $field, int $maxLength, bool $required = false): string

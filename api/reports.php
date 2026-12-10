@@ -12,16 +12,22 @@ function csvCell(mixed $value): string
 }
 
 try {
-    requireAdmin();
+    $user = requireUser();
+    $isAdmin = isAdminUser($user);
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
         jsonResponse(['error' => 'Method not allowed.'], 405);
     }
     $db = getDb();
 
     if (($_GET['format'] ?? '') === 'csv') {
+        if (!$isAdmin) {
+            jsonResponse(['error' => 'Administrator access required.'], 403);
+        }
         $dataset = $_GET['dataset'] ?? 'transactions';
         if ($dataset === 'vehicles') {
-            $stmt = $db->query("SELECT v.title, v.plate_or_notes, v.status, v.purchase_date, v.sold_date,
+            $stmt = $db->query("SELECT v.title, v.vehicle_year, v.model, v.plate_or_notes, v.plate_no, v.color,
+                                       v.no_rangka, v.no_mesin, v.pajak_status, v.stnk_status, v.bpkb_status,
+                                       v.status, v.purchase_date, v.sold_date,
                                        v.andri_split, v.ovan_split,
                                        COALESCE(SUM(CASE WHEN t.tx_type IN ('car_purchase', 'car_expense') THEN t.amount ELSE 0 END), 0) AS total_cost,
                                        COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS revenue
@@ -30,7 +36,7 @@ try {
         } else {
             $stmt = $db->query("SELECT DATE(t.created_at) AS tx_date, t.tx_type,
                                        CASE WHEN t.tx_type = 'car_purchase' THEN 'purchase' ELSE t.cost_category END AS cost_category,
-                                       v.title AS vehicle_title, v.plate_or_notes,
+                                       v.title AS vehicle_title, v.vehicle_year, v.model, v.plate_no, v.plate_or_notes,
                                        t.description, t.paid_by, t.amount, u.display_name AS created_by
                                 FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id
                                 LEFT JOIN users u ON u.id = t.created_by
@@ -43,12 +49,15 @@ try {
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
         if ($dataset === 'vehicles') {
-            fputcsv($out, ['Vehicle', 'Plate / notes', 'Status', 'Purchase date', 'Sold date', 'Total cost (IDR)', 'Revenue (IDR)', 'Net profit (IDR)', 'Andri share %', 'Andri profit (IDR)', 'Ovan share %', 'Ovan profit (IDR)']);
+            fputcsv($out, ['Vehicle', 'Year', 'Model', 'Plate / notes', 'Plate number', 'Color', 'Chassis number', 'Engine number', 'Pajak status', 'STNK status', 'BPKB status', 'Status', 'Purchase date', 'Sold date', 'Total cost (IDR)', 'Revenue (IDR)', 'Net profit (IDR)', 'Andri share %', 'Andri profit (IDR)', 'Ovan share %', 'Ovan profit (IDR)']);
             foreach ($rows as $row) {
                 $profit = (int)$row['revenue'] - (int)$row['total_cost'];
                 $andriProfit = (int)round($profit * (float)$row['andri_split'] / 100);
                 fputcsv($out, [
-                    csvCell($row['title']), csvCell($row['plate_or_notes']), $row['status'], $row['purchase_date'], $row['sold_date'],
+                    csvCell($row['title']), $row['vehicle_year'], csvCell($row['model']), csvCell($row['plate_or_notes']),
+                    csvCell($row['plate_no']), csvCell($row['color']), csvCell($row['no_rangka']), csvCell($row['no_mesin']),
+                    csvCell($row['pajak_status']), csvCell($row['stnk_status']), csvCell($row['bpkb_status']),
+                    $row['status'], $row['purchase_date'], $row['sold_date'],
                     $row['total_cost'], $row['revenue'], $profit, $row['andri_split'], $andriProfit, $row['ovan_split'], $profit - $andriProfit,
                 ]);
             }
@@ -65,7 +74,9 @@ try {
         exit;
     }
 
-    $vehiclesQuery = $db->query("SELECT v.id, v.title, v.plate_or_notes, v.purchase_date, v.sold_date, v.status, v.photo_path,
+    $vehiclesQuery = $db->query("SELECT v.id, v.title, v.vehicle_year, v.model, v.plate_or_notes, v.plate_no, v.color,
+                                        v.no_rangka, v.no_mesin, v.pajak_status, v.stnk_status, v.bpkb_status,
+                                        v.purchase_date, v.sold_date, v.status, v.photo_path,
                                         v.andri_split, v.ovan_split,
                                         COALESCE(SUM(CASE WHEN t.tx_type IN ('car_purchase', 'car_expense') THEN t.amount ELSE 0 END), 0) AS total_cost,
                                         COALESCE(SUM(CASE WHEN t.tx_type = 'car_sale' THEN t.amount ELSE 0 END), 0) AS revenue,
@@ -129,15 +140,49 @@ try {
     $summary['unsold_ovan_cost'] = $unsoldOvanCost;
     $summary['unsold_pool_cost'] = $unsoldPoolCost;
 
-    $stmt = $db->query("SELECT t.id, t.vehicle_id, t.tx_type,
+    $transactionSql = "SELECT t.id, t.vehicle_id, t.tx_type,
                                CASE WHEN t.tx_type = 'car_purchase' THEN 'purchase' ELSE t.cost_category END AS cost_category,
                                t.paid_by, t.amount, t.description, t.created_at,
                                DATE(t.created_at) AS tx_date,
-                               v.title AS vehicle_title, v.plate_or_notes, u.display_name AS created_by
+                               v.title AS vehicle_title, v.vehicle_year, v.model, v.plate_no, v.plate_or_notes,
+                               u.display_name AS created_by
                         FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id
                         LEFT JOIN users u ON u.id = t.created_by
-                        ORDER BY t.created_at DESC, t.id DESC LIMIT 500");
-    jsonResponse(['summary' => $summary, 'vehicles' => $vehicles, 'transactions' => $stmt->fetchAll()]);
+                        ";
+    if (!$isAdmin) {
+        $transactionSql .= "WHERE t.tx_type IN ('car_purchase', 'car_expense', 'car_sale') ";
+    }
+    $transactionSql .= 'ORDER BY t.created_at DESC, t.id DESC LIMIT 500';
+    $stmt = $db->query($transactionSql);
+    $transactions = $stmt->fetchAll();
+
+    if (!$isAdmin) {
+        $dealerVehicles = [];
+        $dealerSummary = [
+            'unsold_count' => 0,
+            'unsold_cost' => 0,
+            'sold_count' => 0,
+            'ovan_profit' => 0,
+        ];
+        foreach ($vehicles as $vehicle) {
+            $dealerVehicles[] = array_intersect_key($vehicle, array_flip([
+                'id', 'title', 'vehicle_year', 'model', 'plate_or_notes', 'plate_no', 'color',
+                'no_rangka', 'no_mesin', 'pajak_status', 'stnk_status', 'bpkb_status',
+                'purchase_date', 'sold_date', 'status', 'photo_path', 'total_cost', 'revenue',
+                'net_profit', 'ovan_split', 'ovan_profit', 'roi_percent',
+            ]));
+            if ($vehicle['status'] === 'sold') {
+                $dealerSummary['sold_count']++;
+                $dealerSummary['ovan_profit'] += (int)$vehicle['ovan_profit'];
+            } else {
+                $dealerSummary['unsold_count']++;
+                $dealerSummary['unsold_cost'] += (int)$vehicle['total_cost'];
+            }
+        }
+        jsonResponse(['dealer_summary' => $dealerSummary, 'vehicles' => $dealerVehicles, 'transactions' => $transactions]);
+    }
+
+    jsonResponse(['summary' => $summary, 'vehicles' => $vehicles, 'transactions' => $transactions]);
 } catch (Throwable $error) {
     apiFailure($error);
 }

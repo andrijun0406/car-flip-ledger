@@ -26,7 +26,8 @@ function transactionDateValue(item) {
 }
 
 function transactionActions(item) {
-    if (!isAdmin) return '';
+    const vehicleTransaction = ['car_purchase', 'car_expense', 'car_sale'].includes(item.tx_type);
+    if (!isAdmin && !vehicleTransaction) return '';
     return `<div class="row-actions">
         <button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button>
         <button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button>
@@ -38,6 +39,11 @@ function transactionTypeLabel(item) {
     return item.tx_type === 'car_expense'
         ? `${label} · ${t(item.cost_category || 'other')}`
         : label;
+}
+
+function vehicleLabel(vehicle) {
+    const details = [vehicle.model, vehicle.vehicle_year].filter(Boolean).join(' ');
+    return details ? `${vehicle.title} · ${details}` : vehicle.title;
 }
 
 const today = new Date();
@@ -55,7 +61,7 @@ function loadVehicles() {
         vehicles = result.vehicles.map((vehicle) => ({ ...vehicle, id: Number(vehicle.id) }));
         const unsold = vehicles.filter((vehicle) => vehicle.status === 'unsold');
         vehicleSelect.innerHTML = unsold.length
-            ? `<option value="">${t('select_vehicle')}</option>${unsold.map((vehicle) => `<option value="${vehicle.id}">${escapeHTML(vehicle.title)} · ${formatIDR(vehicle.total_cost)}</option>`).join('')}`
+            ? `<option value="">${t('select_vehicle')}</option>${unsold.map((vehicle) => `<option value="${vehicle.id}">${escapeHTML(vehicleLabel(vehicle))} · ${formatIDR(vehicle.total_cost)}</option>`).join('')}`
             : `<option value="">${t('no_unsold_vehicles')}</option>`;
         vehicleSelect.disabled = unsold.length === 0;
         document.querySelector('#navStockCount').textContent = String(unsold.length);
@@ -77,8 +83,8 @@ function renderStock(unsold) {
         <button class="stock-card" type="button" data-detail-vehicle="${vehicle.id}" aria-label="${escapeHTML(t('vehicle_details'))}: ${escapeHTML(vehicle.title)}">
             <img class="stock-card-photo" src="${escapeHTML(vehicle.photo_path || 'assets/images/placeholder-car.svg')}" alt="">
             <span class="stock-card-content">
-                <strong>${escapeHTML(vehicle.title)}</strong>
-                <small>${escapeHTML(vehicle.plate_or_notes || t('no_plate_notes'))}</small>
+                <strong>${escapeHTML(vehicleLabel(vehicle))}</strong>
+                <small>${escapeHTML(vehicle.plate_no || vehicle.plate_or_notes || t('no_plate_notes'))}</small>
                 <span class="stock-card-cost">${formatIDR(vehicle.total_cost)} <small>${t('capital_invested')}</small></span>
             </span>
             <span class="stock-card-arrow" aria-hidden="true">↗</span>
@@ -162,7 +168,7 @@ function updatePreview() {
 
 function renderTransactions(transactions) {
     const body = document.querySelector('#recentTransactions');
-    const columns = isAdmin ? 6 : 5;
+    const columns = 6;
     if (!transactions.length) {
         body.innerHTML = `<tr><td class="empty-cell" colspan="${columns}">${t('no_transactions_filter')}</td></tr>`;
         return;
@@ -170,11 +176,11 @@ function renderTransactions(transactions) {
     body.innerHTML = transactions.map((item) => `
         <tr>
             <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionTypeLabel(item))}</span></td>
-            <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.plate_or_notes ? `<small>${escapeHTML(item.plate_or_notes)}</small>` : ''}</td>
+            <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.plate_no || item.plate_or_notes ? `<small>${escapeHTML(item.plate_no || item.plate_or_notes)}</small>` : ''}</td>
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)}</span></td>
             <td class="date-cell">${formatDate(transactionDate(item))}</td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
-            ${isAdmin ? `<td>${transactionActions(item)}</td>` : ''}
+            <td>${transactionActions(item)}</td>
         </tr>`).join('');
 }
 
@@ -240,6 +246,21 @@ function renderVehicleModal(vehicle) {
             </div>
         </section>` : '';
     const photo = vehicle.photo_path || 'assets/images/placeholder-car.svg';
+    const vehicleSpecs = [
+        ['vehicle_year', vehicle.vehicle_year, 5],
+        ['model', vehicle.model, 120],
+        ['plate_number', vehicle.plate_no, 40],
+        ['color', vehicle.color, 60],
+        ['no_rangka', vehicle.no_rangka, 100],
+        ['no_mesin', vehicle.no_mesin, 100],
+        ['pajak_status', vehicle.pajak_status, 60],
+        ['stnk_status', vehicle.stnk_status, 60],
+        ['bpkb_status', vehicle.bpkb_status, 60],
+    ];
+    const vehicleTransactionOptions = `
+        <option value="car_purchase">${t('car_purchase')}</option>
+        <option value="car_expense">${t('car_expense')}</option>
+        <option value="car_sale" ${vehicle.status === 'sold' ? 'disabled' : ''}>${t('car_sale')}</option>`;
     content.innerHTML = `
         <div class="vehicle-detail">
             <img class="vehicle-detail-photo" src="${escapeHTML(photo)}" alt="${escapeHTML(vehicle.title)}">
@@ -252,6 +273,15 @@ function renderVehicleModal(vehicle) {
                     <span><small>${t('sale_date')}</small><strong>${formatDate(vehicle.sold_date)}</strong></span>
                 </div>
                 <section class="detail-section">
+                    <h3>${t('vehicle_specs')}</h3>
+                    <form id="vehicleSpecsForm" class="vehicle-spec-form">
+                        <label>${t('vehicle_name')}<input name="title" maxlength="180" value="${escapeHTML(vehicle.title || '')}" required></label>
+                        ${vehicleSpecs.map(([key, value, maxLength]) => `<label>${t(key)}<input name="${key}" ${key === 'vehicle_year' ? 'type="number" min="1" max="65535" step="1"' : `maxlength="${maxLength}"`} value="${escapeHTML(value ?? '')}"></label>`).join('')}
+                        <label>${t('plate_notes')}<input name="plate_or_notes" maxlength="180" value="${escapeHTML(vehicle.plate_or_notes || '')}"></label>
+                        <button class="button button-secondary" type="submit">${t('save_vehicle_details')}</button>
+                    </form>
+                </section>
+                <section class="detail-section">
                     <h3>${t('purchase_expense_breakdown')}</h3>
                     ${breakdown}
                     <div class="detail-totals">
@@ -260,22 +290,92 @@ function renderVehicleModal(vehicle) {
                         <span>${t('total_invested')} <b>${formatIDR(vehicle.total_cost)}</b></span>
                     </div>
                 </section>
+                <section class="detail-section">
+                    <h3>${t('add_vehicle_transaction')}</h3>
+                    <form id="vehicleTransactionForm" class="vehicle-transaction-form">
+                        <label>${t('transaction_type')}<select name="tx_type">${vehicleTransactionOptions}</select></label>
+                        <label class="vehicle-expense-category" hidden>${t('expense_category')}<select name="cost_category">
+                            <option value="repair">${t('repair')}</option><option value="pajak">${t('pajak')}</option><option value="denda">${t('denda')}</option><option value="mediator_fee">${t('mediator_fee')}</option><option value="other">${t('other')}</option>
+                        </select></label>
+                        <label>${t('amount')} (IDR)<input name="amount" inputmode="numeric" autocomplete="off" placeholder="0" required></label>
+                        <label>${t('paid_by')}<select name="paid_by"><option value="andri">Andri</option><option value="ovan">Ovan</option><option value="pool">${t('business_pool_label')}</option></select></label>
+                        <label>${t('transaction_date')}<input name="date" type="date" value="${todayLocal}" required></label>
+                        <label>${t('description')}<input name="description" maxlength="255"></label>
+                        <button class="button button-primary" type="submit">${t('save_transaction')}</button>
+                    </form>
+                </section>
                 ${saleSummary}
                 <div class="detail-split"><span>${t('profit_split')}</span><strong>Andri ${Number(vehicle.andri_split)}% <i>·</i> Ovan ${Number(vehicle.ovan_split)}%</strong></div>
-                ${isAdmin ? `
-                    <form id="vehiclePhotoForm" class="vehicle-photo-form">
-                        <h3>${t('photo_upload')}</h3>
-                        <input id="vehiclePhotoInput" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-                        <img id="vehiclePhotoPreview" class="photo-preview modal-photo-preview" alt="" hidden>
-                        <small class="field-note">${t('photo_limit')}</small>
-                        <button class="button button-primary" type="submit">${t('save_photo')}</button>
-                    </form>` : ''}
+                <form id="vehiclePhotoForm" class="vehicle-photo-form">
+                    <h3>${t('photo_upload')}</h3>
+                    <input id="vehiclePhotoInput" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+                    <img id="vehiclePhotoPreview" class="photo-preview modal-photo-preview" alt="" hidden>
+                    <small class="field-note">${t('photo_limit')}</small>
+                    <button class="button button-primary" type="submit">${t('save_photo')}</button>
+                </form>
+                <button class="text-action danger-action vehicle-delete-button" type="button" data-delete-vehicle="${vehicle.id}">${t('delete_vehicle')}</button>
             </div>
         </div>`;
     const detailPhoto = content.querySelector('.vehicle-detail-photo');
     detailPhoto.addEventListener('error', () => { detailPhoto.src = 'assets/images/placeholder-car.svg'; }, { once: true });
 
-    if (isAdmin) {
+    content.querySelector('#vehicleSpecsForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = event.currentTarget.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+            const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+            payload.id = vehicle.id;
+            if (payload.vehicle_year === '') payload.vehicle_year = null;
+            await api('api/vehicles.php', { method: 'PATCH', body: JSON.stringify(payload) });
+            notify(t('vehicle_updated'));
+            await refresh();
+        } catch (error) {
+            notify(error.message, true);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
+    const transactionForm = content.querySelector('#vehicleTransactionForm');
+    const transactionType = transactionForm.elements.namedItem('tx_type');
+    const categoryField = transactionForm.querySelector('.vehicle-expense-category');
+    transactionType.addEventListener('change', () => {
+        categoryField.hidden = transactionType.value !== 'car_expense';
+    });
+    transactionForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = event.currentTarget.querySelector('button[type="submit"]');
+        const data = new FormData(event.currentTarget);
+        const amount = String(data.get('amount') || '').replace(/\D/g, '');
+        if (!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
+            notify(t('positive_amount_error'), true);
+            return;
+        }
+        submit.disabled = true;
+        try {
+            await api('api/transactions.php', {
+                method: 'POST',
+                body: JSON.stringify({
+                    vehicle_id: vehicle.id,
+                    tx_type: data.get('tx_type'),
+                    cost_category: data.get('cost_category'),
+                    amount,
+                    paid_by: data.get('paid_by'),
+                    date: data.get('date'),
+                    description: String(data.get('description') || '').trim(),
+                }),
+            });
+            notify(t('transaction_saved'));
+            await refresh();
+        } catch (error) {
+            notify(error.message, true);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
+    {
         const photoInput = content.querySelector('#vehiclePhotoInput');
         photoInput.addEventListener('change', () => {
             const previewImage = content.querySelector('#vehiclePhotoPreview');
@@ -320,6 +420,21 @@ document.addEventListener('click', (event) => {
     document.querySelector('#vehicleModal').showModal();
 });
 document.querySelector('#closeVehicleModal').addEventListener('click', () => document.querySelector('#vehicleModal').close());
+
+document.querySelector('#vehicleModalContent').addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-delete-vehicle]') : null;
+    if (!button || !window.confirm(t('delete_vehicle_confirm'))) return;
+    try {
+        const url = new URL('api/vehicles.php', window.location.href);
+        url.searchParams.set('id', button.dataset.deleteVehicle);
+        await api(url, { method: 'DELETE' });
+        document.querySelector('#vehicleModal').close();
+        notify(t('vehicle_deleted'));
+        await refresh();
+    } catch (error) {
+        notify(error.message, true);
+    }
+});
 
 const purchasePhoto = document.querySelector('#purchasePhoto');
 const purchasePhotoPreview = document.querySelector('#purchasePhotoPreview');
@@ -366,6 +481,20 @@ form.addEventListener('submit', async (event) => {
     if (type === 'car_purchase') {
         payload.vehicle_title = document.querySelector('#vehicleTitle').value.trim();
         payload.plate_or_notes = document.querySelector('#plateNotes').value.trim();
+        [
+            ['vehicle_year', '#vehicleYear'],
+            ['model', '#vehicleModel'],
+            ['plate_no', '#plateNo'],
+            ['color', '#vehicleColor'],
+            ['no_rangka', '#noRangka'],
+            ['no_mesin', '#noMesin'],
+            ['pajak_status', '#pajakStatus'],
+            ['stnk_status', '#stnkStatus'],
+            ['bpkb_status', '#bpkbStatus'],
+        ].forEach(([key, selector]) => {
+            const value = document.querySelector(selector).value.trim();
+            if (value) payload[key] = value;
+        });
         if (isAdmin) payload.andri_split = Number(document.querySelector('#andriSplit').value);
     }
     if (type === 'car_expense' || type === 'car_sale') payload.vehicle_id = Number(vehicleSelect.value);
@@ -424,11 +553,9 @@ document.querySelector('#logoutButton').addEventListener('click', async () => {
     }
 });
 
-if (isAdmin) {
-    bindTransactionActions(document.querySelector('#recentTransactions'));
-    bindTransactionActions(document.querySelector('#vehicleModalContent'));
-    document.addEventListener('ledger:mutated', refresh);
-}
+bindTransactionActions(document.querySelector('#recentTransactions'));
+bindTransactionActions(document.querySelector('#vehicleModalContent'));
+document.addEventListener('ledger:mutated', refresh);
 
 document.addEventListener('cfl:languagechange', () => {
     document.querySelector('#todayLabel').textContent = formatDate(todayLocal);

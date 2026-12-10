@@ -262,6 +262,10 @@ $admin = $user['role'] === 'admin';
         <button class="modal-close" id="closeVehicleModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
         <div id="vehicleModalContent"></div>
     </dialog>
+    <dialog class="transaction-edit-modal" id="transactionEditModal" aria-labelledby="transactionEditTitle">
+        <button class="modal-close" id="closeTransactionEditModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
+        <div id="transactionEditContent"></div>
+    </dialog>
     <dialog class="profile-modal" id="profileModal" aria-labelledby="profileTitle">
         <button class="modal-close" id="closeProfileModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
         <div class="profile-dialog-body">

@@ -28,7 +28,7 @@ export async function api(url, options = {}) {
     if (options.body && !(options.body instanceof FormData)) {
         headers.set('Content-Type', 'application/json');
     }
-    if (['POST', 'PATCH', 'DELETE'].includes((options.method || 'GET').toUpperCase())) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes((options.method || 'GET').toUpperCase())) {
         headers.set('X-CSRF-Token', csrfToken);
     }
     const response = await fetch(url, { credentials: 'same-origin', ...options, headers });

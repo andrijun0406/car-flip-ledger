@@ -16,6 +16,7 @@ const paidByNote = document.querySelector('#paidByNote');
 let vehicles = [];
 let previousNonCapitalPayer = paidBy.value;
 let entryMessageKey = '';
+let activeTransactionEdit = null;
 
 function transactionDate(item) {
     return item.tx_date || item.date || item.created_at;
@@ -29,7 +30,7 @@ function transactionActions(item) {
     const vehicleTransaction = ['car_purchase', 'car_expense', 'car_sale'].includes(item.tx_type);
     if (!isAdmin && !vehicleTransaction) return '';
     return `<div class="row-actions">
-        <button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button>
+        <button class="text-action" type="button" data-edit-transaction="${item.id}" data-vehicle-id="${item.vehicle_id || ''}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button>
         <button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button>
     </div>`;
 }
@@ -44,6 +45,92 @@ function transactionTypeLabel(item) {
 function vehicleLabel(vehicle) {
     const details = [vehicle.model, vehicle.vehicle_year].filter(Boolean).join(' ');
     return details ? `${vehicle.title} · ${details}` : vehicle.title;
+}
+
+function transactionEditFormMarkup(transaction, formId, isCapital) {
+    const types = isCapital
+        ? ['capital_in', 'capital_out']
+        : ['car_purchase', 'car_expense', 'car_sale'];
+    const selectedCategory = ['repair', 'pajak', 'denda', 'mediator_fee', 'other'].includes(transaction.cost_category)
+        ? transaction.cost_category
+        : 'repair';
+    const typeOptions = types.map((type) => `<option value="${type}" ${transaction.tx_type === type ? 'selected' : ''}>${t(type)}</option>`).join('');
+    return `
+        <form id="${formId}" class="vehicle-transaction-form transaction-edit-form">
+            <label>${t('transaction_type')}<select name="tx_type">${typeOptions}</select></label>
+            <label class="vehicle-expense-category" ${transaction.tx_type === 'car_expense' ? '' : 'hidden'}>${t('expense_category')}<select name="cost_category">
+                <option value="repair" ${selectedCategory === 'repair' ? 'selected' : ''}>${t('repair')}</option>
+                <option value="pajak" ${selectedCategory === 'pajak' ? 'selected' : ''}>${t('pajak')}</option>
+                <option value="denda" ${selectedCategory === 'denda' ? 'selected' : ''}>${t('denda')}</option>
+                <option value="mediator_fee" ${selectedCategory === 'mediator_fee' ? 'selected' : ''}>${t('mediator_fee')}</option>
+                <option value="other" ${selectedCategory === 'other' ? 'selected' : ''}>${t('other')}</option>
+            </select></label>
+            <label>${t('amount')} (IDR)<input name="amount" inputmode="numeric" autocomplete="off" value="${escapeHTML(transaction.amount)}" required></label>
+            <label>${t('paid_by')}<select name="paid_by">
+                <option value="andri" ${transaction.paid_by === 'andri' ? 'selected' : ''}>Andri</option>
+                <option value="ovan" ${transaction.paid_by === 'ovan' ? 'selected' : ''} ${isCapital ? 'disabled' : ''}>Ovan</option>
+                <option value="pool" ${transaction.paid_by === 'pool' ? 'selected' : ''} ${isCapital ? 'disabled' : ''}>${t('business_pool_label')}</option>
+            </select></label>
+            <label>${t('transaction_date')}<input name="date" type="date" value="${escapeHTML(transaction.date || '')}" required></label>
+            <label>${t('description')}<input name="description" maxlength="255" value="${escapeHTML(transaction.description || '')}"></label>
+            <div class="transaction-edit-actions">
+                <button class="button button-primary" type="submit">${t('save_changes')}</button>
+                <button class="button button-secondary" type="button" data-cancel-transaction-edit>${t('cancel')}</button>
+            </div>
+        </form>`;
+}
+
+function renderTransactionEditForm(container, transaction, formId) {
+    const isCapital = ['capital_in', 'capital_out'].includes(transaction.tx_type);
+    container.innerHTML = transactionEditFormMarkup(transaction, formId, isCapital);
+    const formElement = container.querySelector(`#${formId}`);
+    const typeSelectElement = formElement.elements.namedItem('tx_type');
+    const categoryField = formElement.querySelector('.vehicle-expense-category');
+    typeSelectElement.addEventListener('change', () => {
+        categoryField.hidden = typeSelectElement.value !== 'car_expense';
+    });
+    formElement.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = formElement.querySelector('button[type="submit"]');
+        const data = new FormData(formElement);
+        const amount = String(data.get('amount') || '').replace(/\D/g, '');
+        if (!amount || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
+            notify(t('positive_amount_error'), true);
+            return;
+        }
+        submit.disabled = true;
+        try {
+            await api('api/transactions.php', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    id: transaction.id,
+                    tx_type: data.get('tx_type'),
+                    cost_category: data.get('cost_category'),
+                    amount,
+                    date: data.get('date'),
+                    paid_by: data.get('paid_by'),
+                    description: String(data.get('description') || '').trim(),
+                }),
+            });
+            activeTransactionEdit = null;
+            document.querySelector('#transactionEditModal').close();
+            notify(t('transaction_updated'));
+            await refresh();
+        } catch (error) {
+            notify(error.message, true);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+    formElement.querySelector('[data-cancel-transaction-edit]').addEventListener('click', () => {
+        activeTransactionEdit = null;
+        if (formId === 'transactionEditForm') {
+            document.querySelector('#transactionEditModal').close();
+        } else {
+            const editor = document.querySelector('#vehicleTransactionEditor');
+            if (editor) editor.hidden = true;
+        }
+    });
 }
 
 const today = new Date();
@@ -193,7 +280,25 @@ async function loadTransactions() {
     renderTransactions(result.transactions);
 }
 
+function captureTransactionEditDraft() {
+    if (!activeTransactionEdit) return;
+    const formId = activeTransactionEdit.vehicle_id ? '#vehicleTransactionEditForm' : '#transactionEditForm';
+    const currentForm = document.querySelector(formId);
+    if (!currentForm) return;
+    const data = new FormData(currentForm);
+    activeTransactionEdit = {
+        ...activeTransactionEdit,
+        tx_type: String(data.get('tx_type') || ''),
+        cost_category: String(data.get('cost_category') || 'other'),
+        amount: String(data.get('amount') || ''),
+        paid_by: String(data.get('paid_by') || ''),
+        date: String(data.get('date') || ''),
+        description: String(data.get('description') || ''),
+    };
+}
+
 async function refresh() {
+    captureTransactionEditDraft();
     try {
         await Promise.all([loadVehicles(), loadTransactions()]);
         document.dispatchEvent(new CustomEvent('ledger:refresh'));
@@ -289,6 +394,10 @@ function renderVehicleModal(vehicle) {
                         <span>${t('expense_cost')} <b>${formatIDR(vehicle.expense_cost)}</b></span>
                         <span>${t('total_invested')} <b>${formatIDR(vehicle.total_cost)}</b></span>
                     </div>
+                </section>
+                <section class="detail-section transaction-edit-section" id="vehicleTransactionEditor" hidden>
+                    <h3>${t('edit_transaction')}</h3>
+                    <div id="vehicleTransactionEditContent"></div>
                 </section>
                 <section class="detail-section">
                     <h3>${t('add_vehicle_transaction')}</h3>
@@ -409,6 +518,16 @@ function renderVehicleModal(vehicle) {
             }
         });
     }
+
+    if (activeTransactionEdit && Number(activeTransactionEdit.vehicle_id) === vehicle.id) {
+        const editor = content.querySelector('#vehicleTransactionEditor');
+        editor.hidden = false;
+        renderTransactionEditForm(
+            content.querySelector('#vehicleTransactionEditContent'),
+            activeTransactionEdit,
+            'vehicleTransactionEditForm',
+        );
+    }
 }
 
 document.addEventListener('click', (event) => {
@@ -416,10 +535,58 @@ document.addEventListener('click', (event) => {
     if (!card) return;
     const vehicle = vehicles.find((item) => item.id === Number(card.dataset.detailVehicle));
     if (!vehicle) return;
+    activeTransactionEdit = null;
     renderVehicleModal(vehicle);
     document.querySelector('#vehicleModal').showModal();
 });
 document.querySelector('#closeVehicleModal').addEventListener('click', () => document.querySelector('#vehicleModal').close());
+
+function renderGlobalTransactionEditor(transaction) {
+    const content = document.querySelector('#transactionEditContent');
+    content.innerHTML = `<span class="eyebrow">${t('transaction_edit_eyebrow')}</span><h2 id="transactionEditTitle">${t('edit_transaction')}</h2>`;
+    renderTransactionEditForm(content, transaction, 'transactionEditForm');
+}
+
+document.addEventListener('ledger:edit-transaction', async (event) => {
+    const transaction = event.detail;
+    if (transaction.vehicle_id) {
+        let vehicle = vehicles.find((item) => item.id === Number(transaction.vehicle_id));
+        if (!vehicle) {
+            try {
+                await loadVehicles();
+                vehicle = vehicles.find((item) => item.id === Number(transaction.vehicle_id));
+            } catch (error) {
+                notify(error.message, true);
+                return;
+            }
+        }
+        if (!vehicle) {
+            notify(t('vehicle_not_found'), true);
+            return;
+        }
+        activeTransactionEdit = transaction;
+        renderVehicleModal(vehicle);
+        const modal = document.querySelector('#vehicleModal');
+        if (!modal.open) modal.showModal();
+        const editor = document.querySelector('#vehicleTransactionEditor');
+        editor.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        editor.querySelector('input, select')?.focus({ preventScroll: true });
+        return;
+    }
+
+    activeTransactionEdit = transaction;
+    renderGlobalTransactionEditor(transaction);
+    const editModal = document.querySelector('#transactionEditModal');
+    if (!editModal.open) editModal.showModal();
+});
+
+document.querySelector('#closeTransactionEditModal').addEventListener('click', () => {
+    activeTransactionEdit = null;
+    document.querySelector('#transactionEditModal').close();
+});
+document.querySelector('#transactionEditModal').addEventListener('close', () => {
+    if (activeTransactionEdit && !activeTransactionEdit.vehicle_id) activeTransactionEdit = null;
+});
 
 document.querySelector('#vehicleModalContent').addEventListener('click', async (event) => {
     const button = event.target instanceof Element ? event.target.closest('[data-delete-vehicle]') : null;
@@ -558,9 +725,14 @@ bindTransactionActions(document.querySelector('#vehicleModalContent'));
 document.addEventListener('ledger:mutated', refresh);
 
 document.addEventListener('cfl:languagechange', () => {
+    captureTransactionEditDraft();
     document.querySelector('#todayLabel').textContent = formatDate(todayLocal);
     if (entryMessageKey) entryMessage.textContent = t(entryMessageKey);
     updateFormFields();
+    const editModal = document.querySelector('#transactionEditModal');
+    if (editModal.open && activeTransactionEdit && !activeTransactionEdit.vehicle_id) {
+        renderGlobalTransactionEditor(activeTransactionEdit);
+    }
     refresh();
 });
 

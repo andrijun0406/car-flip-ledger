@@ -5,14 +5,6 @@ function actionButton(event, selector) {
     return event.target instanceof Element ? event.target.closest(selector) : null;
 }
 
-function positiveAmount(value) {
-    if (typeof value !== 'string') return null;
-    const digits = value.trim().replace(/\./g, '');
-    if (!/^\d+$/.test(digits)) return null;
-    const amount = Number(digits);
-    return Number.isSafeInteger(amount) && amount > 0 ? String(amount) : null;
-}
-
 function notifyLedgerChanged() {
     document.dispatchEvent(new CustomEvent('ledger:mutated'));
 }
@@ -25,74 +17,19 @@ export function bindTransactionActions(container) {
 
         try {
             if (button.matches('[data-edit-transaction]')) {
-                let txType = button.dataset.txType;
-                const transactionTypes = ['car_purchase', 'car_expense', 'car_sale'];
-                if (!['capital_in', 'capital_out'].includes(txType)) {
-                    const input = window.prompt(
-                        `${t('transaction_type_prompt')} (car_purchase, car_expense, car_sale):`,
-                        txType,
-                    );
-                    if (input === null) return;
-                    txType = input.trim().toLowerCase();
-                    if (!transactionTypes.includes(txType)) {
-                        notify(t('transaction_type_invalid'), true);
-                        return;
-                    }
-                }
-
-                const amount = window.prompt(t('amount_prompt'), button.dataset.amount);
-                if (amount === null) return;
-                const validAmount = positiveAmount(amount);
-                if (!validAmount) {
-                    notify(t('amount_invalid'), true);
-                    return;
-                }
-
-                let paidBy = 'andri';
-                const capitalMovement = ['capital_in', 'capital_out'].includes(button.dataset.txType);
-                if (!capitalMovement) {
-                    const input = window.prompt(t('paid_by_prompt'), button.dataset.paidBy);
-                    if (input === null) return;
-                    paidBy = input.trim().toLowerCase();
-                    if (!['andri', 'ovan', 'pool'].includes(paidBy)) {
-                        notify(t('paid_by_invalid'), true);
-                        return;
-                    }
-                }
-
-                let costCategory = button.dataset.txType === 'car_expense'
-                    ? button.dataset.costCategory || 'repair'
-                    : 'repair';
-                if (txType === 'car_expense') {
-                    const input = window.prompt(
-                        `${t('expense_category_prompt')} (repair, pajak, denda, mediator_fee, other):`,
-                        costCategory,
-                    );
-                    if (input === null) return;
-                    costCategory = input.trim().toLowerCase();
-                    if (!['repair', 'pajak', 'denda', 'mediator_fee', 'other'].includes(costCategory)) {
-                        notify(t('expense_category_invalid'), true);
-                        return;
-                    }
-                }
-
-                const description = window.prompt(t('description_prompt'), button.dataset.description);
-                if (description === null) return;
-                const date = window.prompt(t('date_prompt'), button.dataset.date);
-                if (date === null) return;
-                await api('api/transactions.php', {
-                    method: 'PATCH',
-                    body: JSON.stringify({
+                document.dispatchEvent(new CustomEvent('ledger:edit-transaction', {
+                    detail: {
                         id: Number(button.dataset.editTransaction),
-                        tx_type: txType,
-                        amount: validAmount,
-                        paid_by: paidBy,
-                        description,
-                        date,
-                        cost_category: costCategory,
-                    }),
-                });
-                notify(t('transaction_updated'));
+                        vehicle_id: button.dataset.vehicleId ? Number(button.dataset.vehicleId) : null,
+                        tx_type: button.dataset.txType,
+                        cost_category: button.dataset.costCategory || 'other',
+                        amount: button.dataset.amount,
+                        paid_by: button.dataset.paidBy,
+                        date: button.dataset.date,
+                        description: button.dataset.description || '',
+                    },
+                }));
+                return;
             } else {
                 if (!window.confirm(t('delete_confirm'))) return;
                 const url = new URL('api/transactions.php', window.location.href);

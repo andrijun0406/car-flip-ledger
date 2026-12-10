@@ -73,7 +73,7 @@ function renderTransactionRows() {
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)}</span></td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
             ${isAdmin ? `<td>${escapeHTML(item.created_by || '—')}</td>` : ''}
-            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>
+            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-vehicle-id="${item.vehicle_id || ''}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>
         </tr>`).join('');
 }
 

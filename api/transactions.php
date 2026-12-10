@@ -178,7 +178,7 @@ try {
         jsonResponse(['ok' => true, 'id' => (int)$db->lastInsertId()]);
     }
 
-    if ($method === 'PATCH') {
+    if (in_array($method, ['PATCH', 'PUT'], true)) {
         requireDealerPartner();
         requireCsrf();
         $data = requestData();

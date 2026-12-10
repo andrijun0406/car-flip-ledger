@@ -302,6 +302,12 @@ tbody tr:hover { background: #fcfdfb; }
 .detail-transaction-end .text-action { font-size: 8px; }
 .profile-modal { position: fixed; width: min(570px, calc(100vw - 28px)); max-width: none; max-height: min(90vh, 850px); padding: 0; overflow: auto; border: 1px solid #e0e7e1; border-radius: 14px; color: var(--ink); background: #fff; box-shadow: 0 25px 90px rgba(0,0,0,.3); }
 .profile-modal::backdrop { background: rgba(9,18,23,.68); backdrop-filter: blur(3px); }
+.transaction-edit-modal { position: fixed; width: min(570px, calc(100vw - 28px)); max-width: none; max-height: min(90vh, 850px); padding: 28px; overflow: auto; border: 1px solid #e0e7e1; border-radius: 14px; color: var(--ink); background: #fff; box-shadow: 0 25px 90px rgba(0,0,0,.3); }
+.transaction-edit-modal::backdrop { background: rgba(9,18,23,.68); backdrop-filter: blur(3px); }
+.transaction-edit-modal h2 { margin: 7px 0 18px; font: 700 22px Manrope, sans-serif; }
+.transaction-edit-form { margin-top: 8px; }
+.transaction-edit-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; grid-column: 1 / -1; }
+.transaction-edit-actions .button { min-height: 36px; }
 .profile-dialog-body { padding: 28px 28px 25px; }
 .profile-dialog-body h2 { margin: 7px 0 4px; font: 700 22px Manrope, sans-serif; }
 .profile-intro { margin: 0 0 20px; font-size: 11px; }

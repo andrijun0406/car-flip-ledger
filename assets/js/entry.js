@@ -1,6 +1,6 @@
 import { api, escapeHTML, formatDate, formatIDR, notify, transactionLabel } from './api.js';
 import { bindTransactionActions } from './row-actions.js';
-import { t } from './i18n.js';
+import { t, translationKeyForText } from './i18n.js';
 
 const isAdmin = document.body.dataset.role === 'admin';
 const form = document.querySelector('#transactionForm');
@@ -15,6 +15,7 @@ const paidBy = document.querySelector('#paidBy');
 const paidByNote = document.querySelector('#paidByNote');
 let vehicles = [];
 let previousNonCapitalPayer = paidBy.value;
+let entryMessageKey = '';
 
 function transactionDate(item) {
     return item.tx_date || item.date || item.created_at;
@@ -22,6 +23,21 @@ function transactionDate(item) {
 
 function transactionDateValue(item) {
     return String(transactionDate(item) || '').slice(0, 10);
+}
+
+function transactionActions(item) {
+    if (!isAdmin) return '';
+    return `<div class="row-actions">
+        <button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button>
+        <button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button>
+    </div>`;
+}
+
+function transactionTypeLabel(item) {
+    const label = transactionLabel(item.tx_type);
+    return item.tx_type === 'car_expense'
+        ? `${label} · ${t(item.cost_category || 'other')}`
+        : label;
 }
 
 const today = new Date();
@@ -82,6 +98,7 @@ function updateFormFields() {
     const isPurchase = type === 'car_purchase';
     document.querySelector('#vehicleSelectField').hidden = !isVehicle;
     document.querySelector('#estimateField').hidden = type !== 'car_expense';
+    document.querySelector('#expenseCategoryField').hidden = type !== 'car_expense';
     document.querySelectorAll('.purchase-field').forEach((field) => { field.hidden = !isPurchase; });
     document.querySelector('#vehicleTitle').required = isPurchase;
     vehicleSelect.required = isVehicle;
@@ -152,12 +169,12 @@ function renderTransactions(transactions) {
     }
     body.innerHTML = transactions.map((item) => `
         <tr>
-            <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionLabel(item.tx_type))}</span></td>
+            <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionTypeLabel(item))}</span></td>
             <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.plate_or_notes ? `<small>${escapeHTML(item.plate_or_notes)}</small>` : ''}</td>
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)}</span></td>
             <td class="date-cell">${formatDate(transactionDate(item))}</td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
-            ${isAdmin ? `<td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>` : ''}
+            ${isAdmin ? `<td>${transactionActions(item)}</td>` : ''}
         </tr>`).join('');
 }
 
@@ -179,6 +196,7 @@ async function refresh() {
             const vehicleId = Number(modal.dataset.vehicleId);
             const updatedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId);
             if (updatedVehicle) renderVehicleModal(updatedVehicle);
+            else modal.close();
         }
     } catch (error) {
         notify(error.message, true);
@@ -190,13 +208,37 @@ function renderVehicleModal(vehicle) {
     const content = document.querySelector('#vehicleModalContent');
     modal.dataset.vehicleId = String(vehicle.id);
     const transactions = vehicle.transactions || [];
-    const breakdown = transactions.length
-        ? transactions.map((item) => `
+    let runningTotal = 0;
+    const costTransactions = transactions.filter((item) => ['car_purchase', 'car_expense'].includes(item.tx_type));
+    const breakdown = costTransactions.length
+        ? costTransactions.map((item) => {
+            runningTotal += Number(item.amount);
+            const category = item.tx_type === 'car_purchase' ? 'purchase' : item.cost_category || 'other';
+            return `
             <div class="detail-transaction">
-                <span><strong>${escapeHTML(transactionLabel(item.tx_type))}</strong><small>${escapeHTML(item.description || '—')} · ${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)} · ${formatDate(item.tx_date)}</small></span>
-                <b>${formatIDR(item.amount)}</b>
-            </div>`).join('')
+                <span><strong>${escapeHTML(transactionLabel(item.tx_type))} · ${escapeHTML(t(category))}</strong><small>${escapeHTML(item.description || '—')} · ${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)} · ${formatDate(item.tx_date)} · ${t('running_total')}: ${formatIDR(runningTotal)}</small></span>
+                <span class="detail-transaction-end"><b>${formatIDR(item.amount)}</b>${transactionActions(item)}</span>
+            </div>`;
+        }).join('')
         : `<p class="modal-empty">${t('no_vehicle_transactions')}</p>`;
+    const saleTransaction = transactions.find((item) => item.tx_type === 'car_sale');
+    const saleAmount = Number(vehicle.sale_amount || 0);
+    const totalCost = Number(vehicle.total_cost || 0);
+    const netProfit = Number(vehicle.net_profit ?? saleAmount - totalCost);
+    const andriProfit = Number(vehicle.andri_profit ?? 0);
+    const ovanProfit = Number(vehicle.ovan_profit ?? netProfit - andriProfit);
+    const saleSummary = saleAmount > 0 ? `
+        <section class="detail-section">
+            <h3>${t('sale_profit_summary')}</h3>
+            ${saleTransaction ? `<div class="detail-transaction"><span><strong>${t('car_sale')}</strong><small>${escapeHTML(saleTransaction.description || '—')} · ${escapeHTML(saleTransaction.paid_by === 'pool' ? t('business_pool_label') : saleTransaction.paid_by)} · ${formatDate(saleTransaction.tx_date)}</small></span><span class="detail-transaction-end"><b>${formatIDR(saleAmount)}</b>${transactionActions(saleTransaction)}</span></div>` : ''}
+            <div class="detail-totals">
+                <span>${t('sale_revenue')} <b>${formatIDR(saleAmount)}</b></span>
+                <span>${t('total_invested')} <b>${formatIDR(totalCost)}</b></span>
+                <span>${t('net_profit_header')} <b class="${netProfit < 0 ? 'negative' : 'positive'}">${formatIDR(netProfit)}</b></span>
+                <span>${t('andri_profit_share')} <b>${formatIDR(andriProfit)}</b></span>
+                <span>${t('ovan_profit_share')} <b>${formatIDR(ovanProfit)}</b></span>
+            </div>
+        </section>` : '';
     const photo = vehicle.photo_path || 'assets/images/placeholder-car.svg';
     content.innerHTML = `
         <div class="vehicle-detail">
@@ -218,6 +260,7 @@ function renderVehicleModal(vehicle) {
                         <span>${t('total_invested')} <b>${formatIDR(vehicle.total_cost)}</b></span>
                     </div>
                 </section>
+                ${saleSummary}
                 <div class="detail-split"><span>${t('profit_split')}</span><strong>Andri ${Number(vehicle.andri_split)}% <i>·</i> Ovan ${Number(vehicle.ovan_split)}%</strong></div>
                 ${isAdmin ? `
                     <form id="vehiclePhotoForm" class="vehicle-photo-form">
@@ -268,7 +311,7 @@ function renderVehicleModal(vehicle) {
     }
 }
 
-document.querySelector('#stockList').addEventListener('click', (event) => {
+document.addEventListener('click', (event) => {
     const card = event.target instanceof Element ? event.target.closest('[data-detail-vehicle]') : null;
     if (!card) return;
     const vehicle = vehicles.find((item) => item.id === Number(card.dataset.detailVehicle));
@@ -310,6 +353,7 @@ form.addEventListener('submit', async (event) => {
     entryMessage.hidden = true;
     entryMessage.classList.remove('message-error');
     entryMessage.textContent = '';
+    entryMessageKey = '';
     const submit = document.querySelector('#submitTransaction');
     const type = typeSelect.value;
     const payload = {
@@ -325,8 +369,10 @@ form.addEventListener('submit', async (event) => {
         if (isAdmin) payload.andri_split = Number(document.querySelector('#andriSplit').value);
     }
     if (type === 'car_expense' || type === 'car_sale') payload.vehicle_id = Number(vehicleSelect.value);
+    if (type === 'car_expense') payload.cost_category = document.querySelector('#expenseCategory').value;
     if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
         entryMessage.textContent = t('positive_amount_error');
+        entryMessageKey = 'positive_amount_error';
         entryMessage.classList.add('message-error');
         entryMessage.hidden = false;
         return;
@@ -351,11 +397,13 @@ form.addEventListener('submit', async (event) => {
         if (splitInput) splitInput.value = '50';
         updateFormFields();
         entryMessage.textContent = t('transaction_saved');
+        entryMessageKey = 'transaction_saved';
         entryMessage.classList.remove('message-error');
         entryMessage.hidden = false;
         await refresh();
     } catch (error) {
         entryMessage.textContent = error.message;
+        entryMessageKey = translationKeyForText(error.message);
         entryMessage.classList.add('message-error');
         entryMessage.hidden = false;
     } finally {
@@ -378,11 +426,13 @@ document.querySelector('#logoutButton').addEventListener('click', async () => {
 
 if (isAdmin) {
     bindTransactionActions(document.querySelector('#recentTransactions'));
+    bindTransactionActions(document.querySelector('#vehicleModalContent'));
     document.addEventListener('ledger:mutated', refresh);
 }
 
 document.addEventListener('cfl:languagechange', () => {
     document.querySelector('#todayLabel').textContent = formatDate(todayLocal);
+    if (entryMessageKey) entryMessage.textContent = t(entryMessageKey);
     updateFormFields();
     refresh();
 });

@@ -1,9 +1,10 @@
 import { api, setCsrfToken } from './api.js';
-import { t } from './i18n.js';
+import { t, translationKeyForText } from './i18n.js';
 
 const form = document.querySelector('#loginForm');
 const errorBox = document.querySelector('#loginError');
 const submitButton = form?.querySelector('button[type="submit"]');
+let loginErrorKey = '';
 
 document.querySelectorAll('.showcase-card img').forEach((image) => {
     image.addEventListener('error', () => {
@@ -22,6 +23,7 @@ form?.addEventListener('submit', async (event) => {
     if (errorBox) {
         errorBox.hidden = true;
         errorBox.textContent = '';
+        loginErrorKey = '';
     }
     if (submitButton) {
         submitButton.disabled = true;
@@ -42,6 +44,7 @@ form?.addEventListener('submit', async (event) => {
         if (errorBox) {
             errorBox.textContent = error.message;
             errorBox.hidden = false;
+            loginErrorKey = translationKeyForText(error.message);
         }
         passwordInput.focus();
         if (submitButton) {
@@ -54,4 +57,5 @@ form?.addEventListener('submit', async (event) => {
 document.addEventListener('cfl:languagechange', () => {
     if (!submitButton) return;
     submitButton.querySelector('[data-i18n]')?.replaceChildren(t(submitButton.disabled ? 'sign_in_pending' : 'sign_in'));
+    if (errorBox && !errorBox.hidden && loginErrorKey) errorBox.textContent = t(loginErrorKey);
 });

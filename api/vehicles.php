@@ -32,9 +32,11 @@ try {
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         $vehicles = $stmt->fetchAll();
-        $transactions = $db->query("SELECT vehicle_id, tx_type, amount, description, paid_by, DATE(created_at) AS tx_date
+        $transactions = $db->query("SELECT id, vehicle_id, tx_type,
+                                           CASE WHEN tx_type = 'car_purchase' THEN 'purchase' ELSE cost_category END AS cost_category,
+                                           amount, description, paid_by, DATE(created_at) AS tx_date
                                     FROM transactions
-                                    WHERE vehicle_id IS NOT NULL AND tx_type IN ('car_purchase', 'car_expense')
+                                    WHERE vehicle_id IS NOT NULL AND tx_type IN ('car_purchase', 'car_expense', 'car_sale')
                                     ORDER BY created_at, id")->fetchAll();
         $byVehicle = [];
         foreach ($transactions as $transaction) {
@@ -42,6 +44,9 @@ try {
         }
         foreach ($vehicles as &$vehicle) {
             $vehicle['transactions'] = $byVehicle[(int)$vehicle['id']] ?? [];
+            $vehicle['net_profit'] = (int)$vehicle['sale_amount'] - (int)$vehicle['total_cost'];
+            $vehicle['andri_profit'] = (int)round($vehicle['net_profit'] * (float)$vehicle['andri_split'] / 100);
+            $vehicle['ovan_profit'] = $vehicle['net_profit'] - $vehicle['andri_profit'];
         }
         unset($vehicle);
         jsonResponse(['vehicles' => $vehicles]);

@@ -45,6 +45,20 @@ export function bindTransactionActions(container) {
                     }
                 }
 
+                let costCategory = button.dataset.costCategory || 'other';
+                if (button.dataset.txType === 'car_expense') {
+                    const input = window.prompt(
+                        `${t('expense_category_prompt')} (repair, pajak, denda, mediator_fee, other):`,
+                        costCategory,
+                    );
+                    if (input === null) return;
+                    costCategory = input.trim().toLowerCase();
+                    if (!['repair', 'pajak', 'denda', 'mediator_fee', 'other'].includes(costCategory)) {
+                        notify(t('expense_category_invalid'), true);
+                        return;
+                    }
+                }
+
                 const description = window.prompt(t('description_prompt'), button.dataset.description);
                 if (description === null) return;
                 const date = window.prompt(t('date_prompt'), button.dataset.date);
@@ -57,6 +71,7 @@ export function bindTransactionActions(container) {
                         paid_by: paidBy,
                         description,
                         date,
+                        cost_category: costCategory,
                     }),
                 });
                 notify(t('transaction_updated'));

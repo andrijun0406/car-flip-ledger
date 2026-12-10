@@ -28,7 +28,9 @@ try {
                                 FROM vehicles v LEFT JOIN transactions t ON t.vehicle_id = v.id
                                 GROUP BY v.id ORDER BY v.id");
         } else {
-            $stmt = $db->query("SELECT DATE(t.created_at) AS tx_date, t.tx_type, v.title AS vehicle_title, v.plate_or_notes,
+            $stmt = $db->query("SELECT DATE(t.created_at) AS tx_date, t.tx_type,
+                                       CASE WHEN t.tx_type = 'car_purchase' THEN 'purchase' ELSE t.cost_category END AS cost_category,
+                                       v.title AS vehicle_title, v.plate_or_notes,
                                        t.description, t.paid_by, t.amount, u.display_name AS created_by
                                 FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id
                                 LEFT JOIN users u ON u.id = t.created_by
@@ -51,10 +53,10 @@ try {
                 ]);
             }
         } else {
-            fputcsv($out, ['Date', 'Type', 'Vehicle', 'Plate / notes', 'Description', 'Paid by', 'Amount (IDR)', 'Entered by']);
+            fputcsv($out, ['Date', 'Type', 'Category', 'Vehicle', 'Plate / notes', 'Description', 'Paid by', 'Amount (IDR)', 'Entered by']);
             foreach ($rows as $row) {
                 fputcsv($out, [
-                    $row['tx_date'], $row['tx_type'], csvCell($row['vehicle_title'] ?? ''), csvCell($row['plate_or_notes'] ?? ''),
+                    $row['tx_date'], $row['tx_type'], $row['cost_category'], csvCell($row['vehicle_title'] ?? ''), csvCell($row['plate_or_notes'] ?? ''),
                     csvCell($row['description']), ['andri' => 'Andri', 'ovan' => 'Ovan', 'pool' => 'Business pool'][$row['paid_by']], $row['amount'], csvCell($row['created_by'] ?? ''),
                 ]);
             }
@@ -127,7 +129,9 @@ try {
     $summary['unsold_ovan_cost'] = $unsoldOvanCost;
     $summary['unsold_pool_cost'] = $unsoldPoolCost;
 
-    $stmt = $db->query("SELECT t.id, t.vehicle_id, t.tx_type, t.paid_by, t.amount, t.description, t.created_at,
+    $stmt = $db->query("SELECT t.id, t.vehicle_id, t.tx_type,
+                               CASE WHEN t.tx_type = 'car_purchase' THEN 'purchase' ELSE t.cost_category END AS cost_category,
+                               t.paid_by, t.amount, t.description, t.created_at,
                                DATE(t.created_at) AS tx_date,
                                v.title AS vehicle_title, v.plate_or_notes, u.display_name AS created_by
                         FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id

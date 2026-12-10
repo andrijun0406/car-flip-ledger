@@ -19,13 +19,14 @@ $admin = $user['role'] === 'admin';
     <link rel="stylesheet" href="assets/css/app.css">
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="module" src="assets/js/entry.js"></script>
+    <script type="module" src="assets/js/profile.js"></script>
     <?php if ($admin): ?><script type="module" src="assets/js/reports.js"></script><?php endif; ?>
 </head>
 <body class="app-page" data-role="<?= htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8') ?>">
     <div class="app-shell">
         <aside class="sidebar">
             <a class="brand-lockup" href="dashboard.php" aria-label="Car Flip Ledger home">
-                <span class="brand-mark">CF</span><span>CAR FLIP<small>PARTNERSHIP LEDGER</small></span>
+                <span class="brand-mark brand-logo"><img class="brand-logo-image" data-brand-logo src="assets/images/logo.png" alt="Car Flip Ledger"><span class="brand-mark-fallback" hidden aria-hidden="true">CF</span></span><span>CAR FLIP<small>PARTNERSHIP LEDGER</small></span>
             </a>
             <div class="side-label" data-i18n="workspace">WORKSPACE</div>
             <nav class="side-nav" aria-label="Main navigation">
@@ -37,18 +38,19 @@ $admin = $user['role'] === 'admin';
             <button class="language-toggle sidebar-language-toggle" type="button" data-language-toggle aria-label="Change language">EN | ID</button>
             <div class="sidebar-bottom">
                 <div class="side-label" data-i18n="signed_in_as">SIGNED IN AS</div>
-                <div class="profile-chip"><span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
+                <button class="profile-chip profile-trigger" type="button" data-open-profile aria-label="Profile" data-i18n-aria="profile"><span class="avatar" id="sidebarAvatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span><strong><?= htmlspecialchars($user['display_name'], ENT_QUOTES, 'UTF-8') ?></strong><small data-i18n="<?= $admin ? 'administrator' : 'partner' ?>"><?= $admin ? 'Administrator' : 'Partner' ?></small></span>
-                </div>
+                </button>
             </div>
         </aside>
 
         <main class="main-content" id="overview">
             <header class="topbar">
-                <div class="mobile-brand"><span class="brand-mark">CF</span><strong>CAR FLIP LEDGER</strong></div>
+                <div class="mobile-brand"><span class="brand-mark brand-logo"><img class="brand-logo-image" data-brand-logo src="assets/images/logo.png" alt="Car Flip Ledger"><span class="brand-mark-fallback" hidden aria-hidden="true">CF</span></span><strong>CAR FLIP LEDGER</strong></div>
                 <div class="breadcrumb"><span data-i18n="partnership">Partnership</span> <span>/</span> <strong data-i18n="overview">Overview</strong></div>
                 <div class="topbar-right"><span class="live-dot"></span> <span data-i18n="ledger_up_to_date">Ledger up to date</span> <span class="topbar-date" id="todayLabel"></span>
                     <button class="language-toggle topbar-language-toggle" type="button" data-language-toggle aria-label="Change language">EN | ID</button>
+                    <button class="profile-topbar profile-trigger" type="button" data-open-profile aria-label="Profile" data-i18n-aria="profile"><span class="avatar" id="topbarAvatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span><span data-i18n="profile">Profile</span></button>
                     <button class="button button-quiet button-logout" id="logoutButton" type="button" aria-label="Sign out" data-i18n-aria="sign_out"><span data-i18n="sign_out">Sign out</span> <span aria-hidden="true">↗</span></button>
                 </div>
             </header>
@@ -113,6 +115,16 @@ $admin = $user['role'] === 'admin';
                                     <label for="estimatedSale"><span data-i18n="potential_sale_price">Potential sale price</span> <span class="optional" data-i18n="preview_only">OPTIONAL · PREVIEW ONLY</span></label>
                                     <div class="currency-input"><span>Rp</span><input id="estimatedSale" inputmode="numeric" autocomplete="off" placeholder="Enter to preview projected profit" data-i18n-placeholder="estimate_placeholder"><span class="currency-code">IDR</span></div>
                                 </div>
+                                <div class="field field-span expense-field" id="expenseCategoryField" hidden>
+                                    <label for="expenseCategory" data-i18n="expense_category">Expense category</label>
+                                    <select id="expenseCategory" name="cost_category">
+                                        <option value="repair" data-i18n="repair">Repair</option>
+                                        <option value="pajak" data-i18n="pajak">Pajak / tax</option>
+                                        <option value="denda" data-i18n="denda">Fine</option>
+                                        <option value="mediator_fee" data-i18n="mediator_fee">Mediator fee</option>
+                                        <option value="other" data-i18n="other">Other</option>
+                                    </select>
+                                </div>
                                 <div class="field field-span purchase-field" id="vehicleTitleField">
                                     <label for="vehicleTitle" data-i18n="vehicle_name">Vehicle name</label><input id="vehicleTitle" name="vehicle_title" maxlength="180" placeholder="e.g. Toyota Avanza 2017" data-i18n-placeholder="vehicle_name_placeholder">
                                 </div>
@@ -123,7 +135,7 @@ $admin = $user['role'] === 'admin';
                                     <label for="purchasePhoto" data-i18n="vehicle_photo">Vehicle photo</label>
                                     <input id="purchasePhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
                                     <small class="field-note" data-i18n="photo_limit">Optional · JPEG, PNG, or WebP · max 5 MB</small>
-                                    <img id="purchasePhotoPreview" class="photo-preview" alt="Selected vehicle photo preview" hidden>
+                                    <img id="purchasePhotoPreview" class="photo-preview" alt="Selected vehicle photo preview" data-i18n-alt="vehicle_photo_preview" hidden>
                                 </div>
                                 <?php if ($admin): ?>
                                 <div class="field purchase-field" id="splitField">
@@ -206,6 +218,41 @@ $admin = $user['role'] === 'admin';
     <dialog class="vehicle-modal" id="vehicleModal" aria-labelledby="vehicleModalTitle">
         <button class="modal-close" id="closeVehicleModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
         <div id="vehicleModalContent"></div>
+    </dialog>
+    <dialog class="profile-modal" id="profileModal" aria-labelledby="profileTitle">
+        <button class="modal-close" id="closeProfileModal" type="button" aria-label="Close dialog" data-i18n-aria="close">×</button>
+        <div class="profile-dialog-body">
+            <span class="eyebrow" data-i18n="account_settings">ACCOUNT SETTINGS</span>
+            <h2 id="profileTitle" data-i18n="profile">Profile</h2>
+            <p class="muted profile-intro" data-i18n="profile_intro">Manage your profile photo, bank details, and password.</p>
+            <form id="profileDetailsForm" class="profile-form">
+                <div class="profile-photo-row">
+                    <span class="avatar profile-avatar" id="profileAvatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($user['display_name'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
+                    <div class="field">
+                        <label for="profileAvatarInput" data-i18n="profile_photo">Profile photo</label>
+                        <input id="profileAvatarInput" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+                        <small class="field-note" data-i18n="photo_limit">Optional · JPEG, PNG, or WebP · max 5 MB</small>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="field"><label for="bankName" data-i18n="bank_name">Bank name</label><input id="bankName" name="bank_name" maxlength="100" autocomplete="organization"></div>
+                    <div class="field"><label for="bankAccountNumber" data-i18n="bank_account_number">Bank account number</label><input id="bankAccountNumber" name="bank_account_number" maxlength="100" autocomplete="off"></div>
+                    <div class="field field-span"><label for="bankAccountHolder" data-i18n="bank_account_holder">Account holder</label><input id="bankAccountHolder" name="bank_account_holder" maxlength="120" autocomplete="name"></div>
+                </div>
+                <p class="profile-message" id="profileDetailsMessage" role="status" hidden></p>
+                <button class="button button-primary" type="submit" data-i18n="save_profile">Save profile</button>
+            </form>
+            <form id="passwordChangeForm" class="profile-form password-form">
+                <h3 data-i18n="change_password">Change password</h3>
+                <div class="field"><label for="currentPassword" data-i18n="current_password">Current password</label><input id="currentPassword" name="current_password" type="password" autocomplete="current-password" required></div>
+                <div class="form-grid">
+                    <div class="field"><label for="newPassword" data-i18n="new_password">New password</label><input id="newPassword" name="new_password" type="password" minlength="8" maxlength="255" autocomplete="new-password" required></div>
+                    <div class="field"><label for="confirmPassword" data-i18n="confirm_password">Confirm new password</label><input id="confirmPassword" name="confirm_password" type="password" minlength="8" maxlength="255" autocomplete="new-password" required></div>
+                </div>
+                <p class="profile-message" id="passwordMessage" role="status" hidden></p>
+                <button class="button button-secondary" type="submit" data-i18n="update_password">Update password</button>
+            </form>
+        </div>
     </dialog>
 </body>
 </html>

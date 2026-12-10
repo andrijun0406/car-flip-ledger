@@ -1,6 +1,7 @@
-import { currentLanguage, localizedMessage, t } from './i18n.js';
+import { currentLanguage, localizedMessage, t, translationKeyForText } from './i18n.js';
 
 let csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+let toastLanguageListenerAttached = false;
 
 export function setCsrfToken(token) {
     csrfToken = token;
@@ -61,8 +62,16 @@ export function notify(message, error = false) {
     const toast = document.querySelector('#toast');
     if (!toast) return;
     toast.textContent = message;
+    toast.dataset.i18nKey = translationKeyForText(message);
     toast.classList.toggle('toast-error', error);
     toast.classList.add('toast-visible');
+    if (!toastLanguageListenerAttached) {
+        document.addEventListener('cfl:languagechange', () => {
+            const key = toast.dataset.i18nKey;
+            if (toast.classList.contains('toast-visible') && key) toast.textContent = t(key);
+        });
+        toastLanguageListenerAttached = true;
+    }
     window.clearTimeout(notify.timeout);
     notify.timeout = window.setTimeout(() => toast.classList.remove('toast-visible'), 3500);
 }

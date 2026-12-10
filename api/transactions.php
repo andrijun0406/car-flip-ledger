@@ -49,7 +49,9 @@ try {
             $search = '%' . trim($_GET['q']) . '%';
             array_push($params, $search, $search, $search, $search);
         }
-        $sql = "SELECT t.id, t.vehicle_id, t.tx_type, t.paid_by, t.amount, t.description, t.created_at,
+        $sql = "SELECT t.id, t.vehicle_id, t.tx_type,
+                       CASE WHEN t.tx_type = 'car_purchase' THEN 'purchase' ELSE t.cost_category END AS cost_category,
+                       t.paid_by, t.amount, t.description, t.created_at,
                        DATE(t.created_at) AS tx_date,
                        v.title AS vehicle_title, v.plate_or_notes
                 FROM transactions t LEFT JOIN vehicles v ON v.id = t.vehicle_id";
@@ -83,6 +85,15 @@ try {
         }
         $date = transactionDate($data['date'] ?? null);
         $description = textValue($data['description'] ?? '', 'Description', 255);
+        $costCategory = 'other';
+        if ($type === 'car_purchase') {
+            $costCategory = 'purchase';
+        } elseif ($type === 'car_expense') {
+            $costCategory = $data['cost_category'] ?? 'repair';
+            if (!is_string($costCategory) || !in_array($costCategory, ['repair', 'pajak', 'denda', 'mediator_fee', 'other'], true)) {
+                jsonResponse(['error' => 'Choose a valid expense category.'], 422);
+            }
+        }
         if ($type !== 'car_purchase' && isset($_FILES['photo'])) {
             jsonResponse(['error' => 'Photos can only be uploaded with a vehicle purchase.'], 422);
         }
@@ -128,8 +139,8 @@ try {
             $vehicleId = null;
         }
 
-        $stmt = $db->prepare('INSERT INTO transactions (vehicle_id, tx_type, paid_by, amount, description, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
-        $stmt->execute([$vehicleId, $type, $paidBy, $amount, $description, $user['id'], $date]);
+        $stmt = $db->prepare('INSERT INTO transactions (vehicle_id, tx_type, cost_category, paid_by, amount, description, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$vehicleId, $type, $costCategory, $paidBy, $amount, $description, $user['id'], $date]);
         if ($type === 'car_sale') {
             syncVehicleSale($db, (int)$vehicleId);
         }
@@ -162,8 +173,18 @@ try {
         }
         $description = textValue($data['description'] ?? $transaction['description'], 'Description', 255);
         $date = !empty($data['date']) ? transactionDate($data['date']) : $transaction['created_at'];
-        $stmt = $db->prepare('UPDATE transactions SET amount = ?, paid_by = ?, description = ?, created_at = ? WHERE id = ?');
-        $stmt->execute([$amount, $paidBy, $description, $date, $id]);
+        $costCategory = 'other';
+        if ($transaction['tx_type'] === 'car_purchase') {
+            $costCategory = 'purchase';
+        } elseif ($transaction['tx_type'] === 'car_expense') {
+            $costCategory = $data['cost_category'] ?? $transaction['cost_category'];
+            if (!is_string($costCategory) || !in_array($costCategory, ['repair', 'pajak', 'denda', 'mediator_fee', 'other'], true)) {
+                $db->rollBack();
+                jsonResponse(['error' => 'Choose a valid expense category.'], 422);
+            }
+        }
+        $stmt = $db->prepare('UPDATE transactions SET amount = ?, paid_by = ?, description = ?, created_at = ?, cost_category = ? WHERE id = ?');
+        $stmt->execute([$amount, $paidBy, $description, $date, $costCategory, $id]);
         if ($transaction['vehicle_id'] && $transaction['tx_type'] === 'car_sale') {
             syncVehicleSale($db, (int)$transaction['vehicle_id']);
         } elseif ($transaction['vehicle_id'] && $transaction['tx_type'] === 'car_purchase') {

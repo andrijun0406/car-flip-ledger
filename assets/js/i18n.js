@@ -120,9 +120,37 @@ const dictionaries = {
         choose_photo: 'Choose photo',
         save_photo: 'Save photo',
         photo_saved: 'Vehicle photo updated.',
+        vehicle_photo_preview: 'Selected vehicle photo preview',
         close: 'Close dialog',
         no_vehicle_transactions: 'No purchase or expense breakdown available.',
+        purchase: 'Purchase',
+        repair: 'Repair',
+        pajak: 'Tax (pajak)',
+        denda: 'Fine',
+        mediator_fee: 'Mediator fee',
+        other: 'Other',
+        expense_category: 'Expense category',
+        running_total: 'Running total',
+        sale_profit_summary: 'Sale &amp; profit summary',
+        sale_revenue: 'Sale revenue',
+        expense_category_prompt: 'Expense category ID',
+        expense_category_invalid: 'Choose repair, pajak, denda, mediator_fee, or other.',
         paid_by_label: 'Paid by',
+        profile: 'Profile',
+        account_settings: 'ACCOUNT SETTINGS',
+        profile_intro: 'Manage your profile photo, bank details, and password.',
+        profile_photo: 'Profile photo',
+        bank_name: 'Bank name',
+        bank_account_number: 'Bank account number',
+        bank_account_holder: 'Account holder',
+        save_profile: 'Save profile',
+        profile_saved: 'Profile details updated.',
+        change_password: 'Change password',
+        current_password: 'Current password',
+        new_password: 'New password',
+        confirm_password: 'Confirm new password',
+        update_password: 'Update password',
+        password_updated: 'Password updated successfully.',
         reports_intro: 'Profitability, partner balances and your complete vehicle ledger.',
         financial_overview: 'FINANCIAL OVERVIEW',
         reports_performance: 'Reports &amp; performance',
@@ -179,11 +207,17 @@ const dictionaries = {
         vehicle_updated: 'Vehicle details updated.',
         switch_to_id: 'Switch to Bahasa Indonesia',
         switch_to_en: 'Switch to English',
-        photo_upload_read_error: 'The vehicle photo upload could not be read.',
-        photo_size_error: 'Vehicle photos must be no larger than 5 MB.',
+        photo_upload_read_error: 'The image upload could not be read.',
+        photo_size_error: 'Images must be no larger than 5 MB.',
         photo_type_error: 'Choose a valid JPEG, PNG, or WebP image.',
-        photo_directory_error: 'The vehicle photo directory is unavailable.',
-        photo_save_error: 'The vehicle photo could not be saved.',
+        photo_directory_error: 'The image directory is unavailable.',
+        photo_save_error: 'The image could not be saved.',
+        expense_category_server_invalid: 'Choose a valid expense category.',
+        password_fields_invalid: 'Password fields must be text.',
+        password_change_invalid: 'New password must be between 8 and 255 characters.',
+        password_confirmation_invalid: 'New password confirmation does not match.',
+        current_password_invalid: 'Current password is incorrect.',
+        user_not_found: 'User not found.',
         valid_vehicle_required: 'A valid vehicle ID is required.',
         vehicle_not_found: 'Vehicle not found.',
         authentication_required: 'Please sign in to continue.',
@@ -333,9 +367,37 @@ const dictionaries = {
         choose_photo: 'Pilih foto',
         save_photo: 'Simpan foto',
         photo_saved: 'Foto kendaraan berhasil diperbarui.',
+        vehicle_photo_preview: 'Pratinjau foto kendaraan yang dipilih',
         close: 'Tutup dialog',
         no_vehicle_transactions: 'Rincian pembelian atau biaya tidak tersedia.',
+        purchase: 'Pembelian',
+        repair: 'Perbaikan',
+        pajak: 'Pajak',
+        denda: 'Denda',
+        mediator_fee: 'Biaya mediator',
+        other: 'Lainnya',
+        expense_category: 'Kategori biaya',
+        running_total: 'Total berjalan',
+        sale_profit_summary: 'Ringkasan penjualan &amp; laba',
+        sale_revenue: 'Pendapatan penjualan',
+        expense_category_prompt: 'Kode kategori biaya',
+        expense_category_invalid: 'Pilih repair, pajak, denda, mediator_fee, atau other.',
         paid_by_label: 'Dibayar oleh',
+        profile: 'Profil',
+        account_settings: 'PENGATURAN AKUN',
+        profile_intro: 'Kelola foto profil, detail rekening bank, dan kata sandi.',
+        profile_photo: 'Foto profil',
+        bank_name: 'Nama bank',
+        bank_account_number: 'Nomor rekening bank',
+        bank_account_holder: 'Nama pemilik rekening',
+        save_profile: 'Simpan profil',
+        profile_saved: 'Detail profil berhasil diperbarui.',
+        change_password: 'Ubah kata sandi',
+        current_password: 'Kata sandi saat ini',
+        new_password: 'Kata sandi baru',
+        confirm_password: 'Konfirmasi kata sandi baru',
+        update_password: 'Perbarui kata sandi',
+        password_updated: 'Kata sandi berhasil diperbarui.',
         reports_intro: 'Profitabilitas, saldo mitra, dan buku besar kendaraan lengkap.',
         financial_overview: 'RINGKASAN KEUANGAN',
         reports_performance: 'Laporan &amp; kinerja',
@@ -392,11 +454,17 @@ const dictionaries = {
         vehicle_updated: 'Detail kendaraan berhasil diperbarui.',
         switch_to_id: 'Ganti ke Bahasa Indonesia',
         switch_to_en: 'Switch to English',
-        photo_upload_read_error: 'Foto kendaraan tidak dapat dibaca.',
-        photo_size_error: 'Ukuran foto kendaraan maksimal 5 MB.',
+        photo_upload_read_error: 'Unggahan gambar tidak dapat dibaca.',
+        photo_size_error: 'Ukuran gambar maksimal 5 MB.',
         photo_type_error: 'Pilih gambar JPEG, PNG, atau WebP yang valid.',
-        photo_directory_error: 'Direktori foto kendaraan tidak tersedia.',
-        photo_save_error: 'Foto kendaraan tidak dapat disimpan.',
+        photo_directory_error: 'Direktori gambar tidak tersedia.',
+        photo_save_error: 'Gambar tidak dapat disimpan.',
+        expense_category_server_invalid: 'Pilih kategori biaya yang valid.',
+        password_fields_invalid: 'Kolom kata sandi harus berupa teks.',
+        password_change_invalid: 'Kata sandi baru harus terdiri dari 8 hingga 255 karakter.',
+        password_confirmation_invalid: 'Konfirmasi kata sandi baru tidak cocok.',
+        current_password_invalid: 'Kata sandi saat ini salah.',
+        user_not_found: 'Pengguna tidak ditemukan.',
         valid_vehicle_required: 'ID kendaraan tidak valid.',
         vehicle_not_found: 'Kendaraan tidak ditemukan.',
         authentication_required: 'Silakan masuk untuk melanjutkan.',
@@ -428,6 +496,10 @@ const dictionaries = {
 };
 
 const apiMessages = {
+    'The image upload could not be read.': 'photo_upload_read_error',
+    'Images must be no larger than 5 MB.': 'photo_size_error',
+    'The image directory is unavailable.': 'photo_directory_error',
+    'The image could not be saved.': 'photo_save_error',
     'Vehicle photo upload could not be read.': 'photo_upload_read_error',
     'Vehicle photos must be no larger than 5 MB.': 'photo_size_error',
     'Choose a valid JPEG, PNG, or WebP image.': 'photo_type_error',
@@ -448,6 +520,12 @@ const apiMessages = {
     'Incorrect username or password.': 'login_invalid',
     'A valid transaction ID is required.': 'transaction_id_invalid',
     'Transaction not found.': 'transaction_not_found',
+    'Choose a valid expense category.': 'expense_category_server_invalid',
+    'Password fields must be text.': 'password_fields_invalid',
+    'New password must be between 8 and 255 characters.': 'password_change_invalid',
+    'New password confirmation does not match.': 'password_confirmation_invalid',
+    'Current password is incorrect.': 'current_password_invalid',
+    'User not found.': 'user_not_found',
     'The request could not be completed. Please try again.': 'request_failed',
     'Photos can only be uploaded with a vehicle purchase.': 'photos_purchase_only',
     'Enter vehicle details and a valid Andri profit share (0–100%).': 'purchase_split_invalid',
@@ -476,6 +554,10 @@ export function currentLanguage() {
 export function localizedMessage(message) {
     const key = apiMessages[message];
     return key ? t(key) : message;
+}
+
+export function translationKeyForText(text) {
+    return Object.entries(dictionaries[language]).find(([, value]) => value === text)?.[0] ?? '';
 }
 
 function applyLanguage(nextLanguage) {
@@ -518,12 +600,25 @@ export function setLanguage(nextLanguage) {
     applyLanguage(next);
 }
 
+function initializeBrandLogoFallbacks() {
+    document.querySelectorAll('[data-brand-logo]').forEach((image) => {
+        const showFallback = () => {
+            image.hidden = true;
+            const fallback = image.nextElementSibling;
+            if (fallback) fallback.hidden = false;
+        };
+        image.addEventListener('error', showFallback, { once: true });
+        if (image.complete && image.naturalWidth === 0) showFallback();
+    });
+}
+
 export function initializeLanguage() {
     if (!initialized) {
         document.addEventListener('click', (event) => {
             const toggle = event.target instanceof Element ? event.target.closest('[data-language-toggle]') : null;
             if (toggle) setLanguage(language === 'en' ? 'id' : 'en');
         });
+        initializeBrandLogoFallbacks();
         initialized = true;
     }
 

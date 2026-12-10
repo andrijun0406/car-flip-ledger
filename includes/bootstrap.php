@@ -98,7 +98,7 @@ function textValue(mixed $value, string $field, int $maxLength, bool $required =
     return $value;
 }
 
-function saveVehiclePhotoUpload(?array $file): ?string
+function saveImageUpload(?array $file, string $relativeDirectory): ?string
 {
     if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
@@ -106,12 +106,12 @@ function saveVehiclePhotoUpload(?array $file): ?string
     if (!isset($file['error'], $file['tmp_name'], $file['size'])
         || $file['error'] !== UPLOAD_ERR_OK
         || !is_uploaded_file($file['tmp_name'])) {
-        jsonResponse(['error' => 'The vehicle photo upload could not be read.'], 422);
+        jsonResponse(['error' => 'The image upload could not be read.'], 422);
     }
     $actualSize = filesize($file['tmp_name']);
     if (!is_int($actualSize) || $actualSize < 1 || $actualSize > 5 * 1024 * 1024
         || (int)$file['size'] < 1 || (int)$file['size'] > 5 * 1024 * 1024) {
-        jsonResponse(['error' => 'Vehicle photos must be no larger than 5 MB.'], 422);
+        jsonResponse(['error' => 'Images must be no larger than 5 MB.'], 422);
     }
 
     $fileInfo = new finfo(FILEINFO_MIME_TYPE);
@@ -126,15 +126,28 @@ function saveVehiclePhotoUpload(?array $file): ?string
         jsonResponse(['error' => 'Choose a valid JPEG, PNG, or WebP image.'], 422);
     }
 
-    $directory = dirname(__DIR__) . '/uploads/vehicles';
+    if (!in_array($relativeDirectory, ['uploads/vehicles', 'uploads/avatars'], true)) {
+        throw new LogicException('Invalid image upload directory.');
+    }
+    $directory = dirname(__DIR__) . '/' . $relativeDirectory;
     if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-        jsonResponse(['error' => 'The vehicle photo directory is unavailable.'], 500);
+        jsonResponse(['error' => 'The image directory is unavailable.'], 500);
     }
     $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
     if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $filename)) {
-        jsonResponse(['error' => 'The vehicle photo could not be saved.'], 500);
+        jsonResponse(['error' => 'The image could not be saved.'], 500);
     }
-    return 'uploads/vehicles/' . $filename;
+    return $relativeDirectory . '/' . $filename;
+}
+
+function saveVehiclePhotoUpload(?array $file): ?string
+{
+    return saveImageUpload($file, 'uploads/vehicles');
+}
+
+function saveAvatarUpload(?array $file): ?string
+{
+    return saveImageUpload($file, 'uploads/avatars');
 }
 
 function validDate(mixed $value, string $field): string

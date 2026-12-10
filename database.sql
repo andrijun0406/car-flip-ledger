@@ -1,5 +1,12 @@
 -- Existing databases: back up first, then run this once instead of re-importing this reset/seed script:
 -- ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
+-- ALTER TABLE transactions ADD COLUMN cost_category VARCHAR(32) NOT NULL DEFAULT 'other' AFTER tx_type;
+-- UPDATE transactions SET cost_category = 'purchase' WHERE tx_type = 'car_purchase';
+-- ALTER TABLE users
+--     ADD COLUMN avatar_path VARCHAR(255) NULL DEFAULT NULL AFTER display_name,
+--     ADD COLUMN bank_name VARCHAR(100) NOT NULL DEFAULT '' AFTER avatar_path,
+--     ADD COLUMN bank_account_number VARCHAR(100) NOT NULL DEFAULT '' AFTER bank_name,
+--     ADD COLUMN bank_account_holder VARCHAR(120) NOT NULL DEFAULT '' AFTER bank_account_number;
 -- Hostinger / existing database: back up first, select the target DB in phpMyAdmin,
 -- then omit these CREATE DATABASE / USE statements if phpMyAdmin already selected it.
 -- The following DROP TABLE statements replace the ledger tables and their data.
@@ -18,6 +25,10 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('admin', 'partner') NOT NULL,
     display_name VARCHAR(100) NOT NULL,
+    avatar_path VARCHAR(255) NULL DEFAULT NULL,
+    bank_name VARCHAR(100) NOT NULL DEFAULT '',
+    bank_account_number VARCHAR(100) NOT NULL DEFAULT '',
+    bank_account_holder VARCHAR(120) NOT NULL DEFAULT '',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -39,6 +50,7 @@ CREATE TABLE transactions (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     vehicle_id BIGINT UNSIGNED DEFAULT NULL,
     tx_type ENUM('car_purchase', 'car_expense', 'car_sale', 'capital_in', 'capital_out') NOT NULL,
+    cost_category VARCHAR(32) NOT NULL DEFAULT 'other',
     paid_by ENUM('andri', 'ovan', 'pool') NOT NULL,
     amount BIGINT UNSIGNED NOT NULL,
     description VARCHAR(255) NOT NULL DEFAULT '',

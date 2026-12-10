@@ -14,6 +14,13 @@ function transactionDateValue(item) {
     return String(transactionDate(item) || '').slice(0, 10);
 }
 
+function transactionTypeLabel(item) {
+    const label = transactionLabel(item.tx_type);
+    return item.tx_type === 'car_expense'
+        ? `${label} · ${t(item.cost_category || 'other')}`
+        : label;
+}
+
 function renderVehicleRows() {
     if (!reportData) return;
     const status = document.querySelector('#vehicleStatus').value;
@@ -30,7 +37,7 @@ function renderVehicleRows() {
     }
     body.innerHTML = items.map((vehicle) => `
         <tr>
-            <td class="vehicle-cell">${escapeHTML(vehicle.title)}${vehicle.plate_or_notes ? `<small>${escapeHTML(vehicle.plate_or_notes)}</small>` : ''}</td>
+            <td class="vehicle-cell"><button class="vehicle-detail-link" type="button" data-detail-vehicle="${vehicle.id}">${escapeHTML(vehicle.title)}</button>${vehicle.plate_or_notes ? `<small>${escapeHTML(vehicle.plate_or_notes)}</small>` : ''}</td>
             <td><span class="status-pill status-${vehicle.status}">${vehicle.status === 'sold' ? t('sold') : t('in_stock')}</span></td>
             <td class="align-right amount-cell">${formatIDR(vehicle.total_cost)}</td>
             <td class="align-right amount-cell">${vehicle.status === 'sold' ? formatIDR(vehicle.revenue) : '—'}</td>
@@ -58,12 +65,12 @@ function renderTransactionRows() {
     body.innerHTML = items.map((item) => `
         <tr>
             <td class="date-cell">${formatDate(transactionDate(item))}</td>
-            <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionLabel(item.tx_type))}</span></td>
+            <td><span class="type-badge type-${item.tx_type}">${escapeHTML(transactionTypeLabel(item))}</span></td>
             <td class="vehicle-cell">${escapeHTML(item.vehicle_title || item.description || '—')}${item.vehicle_title && item.description ? `<small>${escapeHTML(item.description)}</small>` : ''}</td>
             <td><span class="payer-label payer-${item.paid_by}">${escapeHTML(item.paid_by === 'pool' ? t('business_pool_label') : item.paid_by)}</span></td>
             <td class="align-right amount-cell">${formatIDR(item.amount)}</td>
             <td>${escapeHTML(item.created_by || '—')}</td>
-            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>
+            <td><div class="row-actions"><button class="text-action" type="button" data-edit-transaction="${item.id}" data-tx-type="${item.tx_type}" data-cost-category="${escapeHTML(item.cost_category || 'other')}" data-amount="${item.amount}" data-paid-by="${item.paid_by}" data-date="${escapeHTML(transactionDateValue(item))}" data-description="${escapeHTML(item.description || '')}">${t('edit')}</button><button class="text-action danger-action" type="button" data-delete-transaction="${item.id}">${t('delete')}</button></div></td>
         </tr>`).join('');
 }
 

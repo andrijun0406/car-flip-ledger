@@ -22,13 +22,20 @@ A mobile-friendly PHP and MySQL ledger for the Andri–Ovan used-car partnership
 
 5. Open <http://localhost:8000>.
 
-For an existing installation, do not re-import `database.sql` because it recreates the tables and seed data. Apply this one-time schema update instead:
+For an existing installation, do not re-import `database.sql` because it recreates the tables and seed data. Back up the database, then apply only the schema updates that are not already present:
 
 ```sql
 ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255) NULL DEFAULT NULL AFTER ovan_split;
+ALTER TABLE transactions ADD COLUMN cost_category VARCHAR(32) NOT NULL DEFAULT 'other' AFTER tx_type;
+UPDATE transactions SET cost_category = 'purchase' WHERE tx_type = 'car_purchase';
+ALTER TABLE users
+    ADD COLUMN avatar_path VARCHAR(255) NULL DEFAULT NULL AFTER display_name,
+    ADD COLUMN bank_name VARCHAR(100) NOT NULL DEFAULT '' AFTER avatar_path,
+    ADD COLUMN bank_account_number VARCHAR(100) NOT NULL DEFAULT '' AFTER bank_name,
+    ADD COLUMN bank_account_holder VARCHAR(120) NOT NULL DEFAULT '' AFTER bank_account_number;
 ```
 
-Ensure PHP can write to `uploads/vehicles/`. Optional local showcase photos can be placed at `assets/images/showcase/granmax.jpg`, `agya.jpg`, `sigra.jpg`, and `avanza.jpg` (or use `.webp`); styled local SVG cards appear automatically when those photos are absent. The ledger uses `assets/images/placeholder-car.svg` until a vehicle photo is uploaded. English / Bahasa Indonesia preference is stored in the browser as `cfl_lang`.
+Ensure PHP can write to `uploads/vehicles/` and `uploads/avatars/`. Optional local showcase photos can be placed at `assets/images/showcase/granmax`, `agya`, `sigra`, and `avanza` with `.jpg`, `.webp`, or `.png` extensions; styled local SVG cards appear automatically when those photos are absent. The ledger uses `assets/images/placeholder-car.svg` until a vehicle photo is uploaded. English / Bahasa Indonesia preference is stored in the browser as `cfl_lang`.
 
 ## Temporary seed accounts
 
@@ -43,12 +50,12 @@ Change both passwords before deploying this application or entering live data. T
 
 ## Roles and accounting
 
-- Both roles can record new transactions. Only administrators can edit/delete transaction history or change vehicle profit splits.
+- Both roles can record new transactions. Only administrators can edit/delete transaction history or change vehicle profit splits. Each user can manage their own profile photo, bank details, and password.
 - A purchase creates its vehicle and purchase transaction together. Expenses and sales are limited to unsold vehicles. Recording a sale marks its vehicle sold; deleting the sale restores it to unsold.
-- Vehicle cost includes purchase and repair transactions; net profit is sale proceeds less cost. Shares use the vehicle’s Andri/Ovan percentages.
+- Vehicle cost includes purchase and categorized expense transactions; categories do not change the accounting totals. Net profit is sale proceeds less cost. Shares use the vehicle’s Andri/Ovan percentages.
 - Capital movements are recorded against Andri. The report shows Andri’s net capital plus realized profit share as equity, and unsold vehicle funding grouped by Andri, Ovan, and the business pool.
 - The seed follows the `Sep - Oct 2026` workbook sheet. That sheet leaves the Sigra 2016 sale date blank, so its prior estimated date (`2025-05-18`) is retained.
 
 ## Security notes
 
-The application uses PHP sessions, CSRF tokens for state-changing API requests, prepared PDO statements, and role checks on protected endpoints. Keep `config.php` private and configure HTTPS in production so session cookies are secure. Back up the database regularly. Vehicle photos are limited to JPEG, PNG, or WebP images up to 5 MB and are stored under `uploads/vehicles/`; `uploads/.htaccess` blocks script execution on Apache-compatible hosts.
+The application uses PHP sessions, CSRF tokens for state-changing API requests, prepared PDO statements, and role checks on protected endpoints. Keep `config.php` private and configure HTTPS in production so session cookies are secure. Back up the database regularly. Vehicle and profile photos are limited to JPEG, PNG, or WebP images up to 5 MB and are stored under `uploads/vehicles/` and `uploads/avatars/`; `uploads/.htaccess` blocks script execution on Apache-compatible hosts.

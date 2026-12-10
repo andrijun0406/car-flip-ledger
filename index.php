@@ -31,7 +31,7 @@ foreach (['granmax', 'agya', 'sigra', 'avanza'] as $model) {
 <body class="login-page">
     <main class="login-shell">
         <section class="login-brand">
-            <div class="brand-mark" aria-hidden="true">CF</div>
+            <span class="brand-mark brand-logo"><img class="brand-logo-image" data-brand-logo src="assets/images/logo.png" alt="Car Flip Ledger"><span class="brand-mark-fallback" hidden aria-hidden="true">CF</span></span>
             <span class="eyebrow" data-i18n="landing_eyebrow">PARTNERSHIP LEDGER</span>
             <h1 data-i18n="landing_title">Every deal,<br><em>accounted for.</em></h1>
             <p data-i18n="landing_subtitle">A clear view of your cars, capital and returns.</p>

@@ -7,11 +7,14 @@ if (currentUser()) {
 }
 $showcaseImages = [];
 foreach (['granmax', 'agya', 'sigra', 'avanza'] as $model) {
-    $jpgPath = 'assets/images/showcase/' . $model . '.jpg';
-    $webpPath = 'assets/images/showcase/' . $model . '.webp';
-    $showcaseImages[$model] = is_file(__DIR__ . '/' . $jpgPath)
-        ? $jpgPath
-        : (is_file(__DIR__ . '/' . $webpPath) ? $webpPath : '');
+    $showcaseImages[$model] = '';
+    foreach (['jpg', 'webp', 'png'] as $extension) {
+        $path = "assets/images/showcase/{$model}.{$extension}";
+        if (is_file(__DIR__ . '/' . $path)) {
+            $showcaseImages[$model] = $path;
+            break;
+        }
+    }
 }
 ?>
 <!doctype html>

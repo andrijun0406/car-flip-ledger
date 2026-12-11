@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6b5b4b"/><stop offset="1" stop-color="#202b2c"/></linearGradient></defs>
+  <rect width="640" height="360" fill="url(#g)"/><circle cx="505" cy="72" r="120" fill="#d7c8a9" opacity=".15"/>
+  <path d="M88 218h24l39-71c9-17 24-28 44-31l109-15h100c21 0 39 8 54 23l44 49 43 13c12 4 20 16 20 29v23H88z" fill="#d8d1c3"/>
+  <path d="m158 158 24-14 123-17h92c12 0 23 5 31 14l34 37H138z" fill="#637273"/><circle cx="190" cy="252" r="29" fill="#172329"/><circle cx="190" cy="252" r="13" fill="#c5cec4"/><circle cx="500" cy="252" r="29" fill="#172329"/><circle cx="500" cy="252" r="13" fill="#c5cec4"/>
+  <text x="34" y="46" fill="#eee8d8" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">DAIHATSU</text><text x="34" y="326" fill="#fff" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="2">SIGRA</text>
+</svg>

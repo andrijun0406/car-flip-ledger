@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#315d58"/><stop offset="1" stop-color="#152a32"/></linearGradient></defs>
+  <rect width="640" height="360" fill="url(#g)"/><circle cx="505" cy="70" r="115" fill="#b7c798" opacity=".14"/>
+  <path d="M92 218h27l29-66c8-17 22-27 43-30l125-18h94c20 0 39 8 52 23l44 50 42 13c13 4 22 17 22 31v27H92z" fill="#dbc28e"/>
+  <path d="m177 157 128-18h93c9 0 18 4 24 11l28 30H160z" fill="#42666a"/><circle cx="193" cy="251" r="29" fill="#172329"/><circle cx="193" cy="251" r="13" fill="#c5cec4"/><circle cx="492" cy="251" r="29" fill="#172329"/><circle cx="492" cy="251" r="13" fill="#c5cec4"/>
+  <text x="34" y="46" fill="#e7eddf" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">DAIHATSU</text><text x="34" y="326" fill="#fff" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="2">GRAN MAX</text>
+</svg>
